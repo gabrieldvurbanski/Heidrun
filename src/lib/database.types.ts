@@ -15,9 +15,27 @@ type Table<Row, Required extends keyof Row> = {
   Relationships: [];
 };
 
+export type GoalId =
+  | 'control'
+  | 'save_monthly'
+  | 'emergency_fund'
+  | 'buy_something'
+  | 'get_out_of_debt'
+  | 'organize_home'
+  | 'start_investing';
+
+/** Configurações + perfil da pessoa (uma linha por usuário). */
 export type UserSettings = {
   user_id: string;
   monthly_budget_cents: number | null;
+  display_name: string | null;
+  birth_date: string | null; // 'AAAA-MM-DD'
+  monthly_income_cents: number | null;
+  goals: GoalId[];
+  purchase_goal_name: string | null;
+  purchase_goal_cents: number | null;
+  /** Vazio = ainda não passou pela tela "Vamos nos conhecer". */
+  onboarded_at: string | null;
   updated_at: string;
 };
 

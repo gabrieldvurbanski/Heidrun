@@ -10,6 +10,7 @@ import { Geist_400Regular, Geist_500Medium, Geist_600SemiBold, Geist_700Bold, Ge
 import { Sora_600SemiBold, Sora_700Bold } from '@expo-google-fonts/sora';
 
 import { SessionProvider, useSession } from '@/features/auth/session-provider';
+import { useSettings } from '@/features/finance/api';
 import { ThemeProvider } from '@/theme/theme-provider';
 
 // Tema do navegador de telas: escuro e com fundo transparente,
@@ -32,13 +33,18 @@ SplashScreen.preventAutoHideAsync();
  * com login, só as telas do app. O Expo Router redireciona sozinho.
  */
 function RootNavigator() {
-  const { session, isLoading } = useSession();
+  const { session, isLoading: isSessionLoading } = useSession();
   const isSignedIn = Boolean(session);
+
+  // Perfil: quem ainda não respondeu "Vamos nos conhecer" vai direto para lá.
+  const settings = useSettings({ enabled: isSignedIn });
+  const needsProfile = isSignedIn && settings.isSuccess && !settings.data?.onboarded_at;
+  const isLoading = isSessionLoading || (isSignedIn && settings.isPending);
 
   // Ao sair da conta, apaga os dados em cache (privacidade em aparelho compartilhado).
   useEffect(() => {
-    if (!isLoading && !isSignedIn) queryClient.clear();
-  }, [isLoading, isSignedIn]);
+    if (!isSessionLoading && !isSignedIn) queryClient.clear();
+  }, [isSessionLoading, isSignedIn]);
 
   useEffect(() => {
     if (!isLoading) SplashScreen.hideAsync();
@@ -48,10 +54,13 @@ function RootNavigator() {
 
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: 'transparent' } }}>
-      <Stack.Protected guard={isSignedIn}>
+      <Stack.Protected guard={isSignedIn && !needsProfile}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="novo-lancamento" options={{ presentation: 'modal', contentStyle: { backgroundColor: '#0B0A08' } }} />
         <Stack.Screen name="ajustes" />
+      </Stack.Protected>
+      <Stack.Protected guard={isSignedIn}>
+        <Stack.Screen name="perfil" />
       </Stack.Protected>
       <Stack.Protected guard={!isSignedIn}>
         <Stack.Screen name="entrar" />

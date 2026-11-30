@@ -11,12 +11,13 @@ function greetingFor(hour: number): string {
   return 'Boa noite';
 }
 
-export function DashboardHeader({ monthLabel }: { monthLabel: string }) {
+export function DashboardHeader({ monthLabel, name }: { monthLabel: string; name?: string | null }) {
   return (
     <View className="flex-row items-center justify-between">
       <View>
         <AppText variant="label" tone="muted">
           {greetingFor(new Date().getHours())}
+          {name ? `, ${name}` : ''}
         </AppText>
         <AppText variant="title">{monthLabel}</AppText>
       </View>

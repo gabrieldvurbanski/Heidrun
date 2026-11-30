@@ -10,6 +10,8 @@ import { IconButton } from '@/components/ui/icon-button';
 import { PrimaryButton } from '@/components/ui/primary-button';
 import { useSession } from '@/features/auth/session-provider';
 import { friendlyError, useSaveBudget, useSettings } from '@/features/finance/api';
+import { GOALS } from '@/features/profile/goals';
+import { formatBRDate } from '@/lib/dates';
 import { centsFromDigits, formatBRL } from '@/lib/money';
 import { supabase } from '@/lib/supabase';
 import { useTheme } from '@/theme/theme-provider';
@@ -51,6 +53,31 @@ export default function SettingsScreen() {
           <View className="flex-row items-center gap-3">
             <IconButton icon={ChevronLeft} label="Voltar" size="sm" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
             <AppText variant="title">Ajustes</AppText>
+          </View>
+
+          <View className="gap-3">
+            <AppText variant="heading">Seu perfil</AppText>
+            <Glass className="gap-3 p-4">
+              <ProfileLine label="Nome" value={settings.data?.display_name} />
+              <ProfileLine label="Aniversário" value={settings.data?.birth_date ? formatBRDate(settings.data.birth_date) : null} />
+              <ProfileLine
+                label="Renda mensal"
+                value={settings.data?.monthly_income_cents ? formatBRL(settings.data.monthly_income_cents) : null}
+              />
+              <ProfileLine
+                label="Objetivos"
+                value={
+                  GOALS.filter((goal) => settings.data?.goals.includes(goal.id))
+                    .map((goal) => goal.label)
+                    .join(' · ') || null
+                }
+              />
+            </Glass>
+            <PrimaryButton
+              label="Editar perfil"
+              variant="ghost"
+              onPress={() => router.push({ pathname: '/perfil', params: { editar: '1' } })}
+            />
           </View>
 
           <View className="gap-3">
@@ -105,5 +132,16 @@ export default function SettingsScreen() {
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
+  );
+}
+
+function ProfileLine({ label, value }: { label: string; value: string | null | undefined }) {
+  return (
+    <View className="gap-0.5">
+      <AppText variant="caption" tone="muted">
+        {label}
+      </AppText>
+      <AppText variant="bodyStrong">{value || '—'}</AppText>
+    </View>
   );
 }

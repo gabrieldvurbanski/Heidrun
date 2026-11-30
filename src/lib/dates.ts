@@ -89,3 +89,30 @@ export function formatBRDate(iso: string): string {
   const [year, month, day] = iso.split('-');
   return `${day}/${month}/${year}`;
 }
+
+/** Máscara de data enquanto digita: '1403' -> '14/03', '14031995' -> '14/03/1995'. */
+export function maskBRDate(text: string): string {
+  const digits = text.replace(/\D/g, '').slice(0, 8);
+  if (digits.length <= 2) return digits;
+  if (digits.length <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+  return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+}
+
+const isLeapYear = (year: number) => (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+
+/**
+ * Hoje é aniversário? Compara só dia e mês.
+ * Quem nasceu em 29/02 comemora em 28/02 nos anos que não são bissextos.
+ */
+export function isBirthday(birthISO: string, todayISO: string): boolean {
+  const birth = birthISO.slice(5); // 'MM-DD'
+  const today = todayISO.slice(5);
+  if (birth === today) return true;
+  return birth === '02-29' && today === '02-28' && !isLeapYear(Number(todayISO.slice(0, 4)));
+}
+
+/** Idade completa em anos numa data. */
+export function ageOn(birthISO: string, todayISO: string): number {
+  const years = Number(todayISO.slice(0, 4)) - Number(birthISO.slice(0, 4));
+  return todayISO.slice(5) >= birthISO.slice(5) ? years : years - 1;
+}

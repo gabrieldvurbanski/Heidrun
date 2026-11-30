@@ -4,7 +4,7 @@
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { Database, Transaction } from '@/lib/database.types';
+import type { Database, Transaction, UserSettings } from '@/lib/database.types';
 import { supabase } from '@/lib/supabase';
 
 type TransactionInsert = Database['public']['Tables']['transactions']['Insert'];
@@ -31,9 +31,11 @@ function unwrapRow<T>(result: { data: T | null; error: { message: string } | nul
   return data;
 }
 
-export function useSettings() {
+/** Configurações e perfil. `enabled: false` evita buscar antes do login. */
+export function useSettings({ enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: queryKeys.settings,
+    enabled,
     queryFn: async () => unwrap(await supabase.from('user_settings').select('*').maybeSingle()),
   });
 }
@@ -106,6 +108,33 @@ export function useSaveBudget() {
   return useMutation({
     mutationFn: async ({ userId, cents }: { userId: string; cents: number | null }) => {
       unwrap(await supabase.from('user_settings').update({ monthly_budget_cents: cents }).eq('user_id', userId));
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.settings }),
+  });
+}
+
+export type ProfileInput = Pick<
+  UserSettings,
+  | 'display_name'
+  | 'birth_date'
+  | 'monthly_income_cents'
+  | 'goals'
+  | 'purchase_goal_name'
+  | 'purchase_goal_cents'
+  | 'monthly_budget_cents'
+>;
+
+/** Salva o perfil da tela "Vamos nos conhecer" e marca como concluído. */
+export function useSaveProfile() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ userId, profile }: { userId: string; profile: ProfileInput }) => {
+      unwrap(
+        await supabase
+          .from('user_settings')
+          .update({ ...profile, onboarded_at: new Date().toISOString() })
+          .eq('user_id', userId),
+      );
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.settings }),
   });

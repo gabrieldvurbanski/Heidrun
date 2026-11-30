@@ -15,8 +15,11 @@ Roda no **celular (iOS/Android)** e na **web** a partir de um único código.
 
 Pré-requisitos: [Node.js](https://nodejs.org) 20+ e um projeto gratuito no [Supabase](https://supabase.com).
 
-**1. Banco de dados (uma vez só).** No painel do Supabase, abra **SQL Editor**, crie uma nova
-consulta, cole todo o conteúdo de `supabase/migrations/20261130000000_fase1.sql` e clique em **Run**.
+**1. Banco de dados (uma vez só).** No painel do Supabase, abra **SQL Editor** e rode, **nesta ordem**,
+cada arquivo de `supabase/migrations/` (cole o conteúdo inteiro e clique em **Run**):
+
+1. `20261130000000_fase1.sql`: contas, categorias, lançamentos e segurança
+2. `20261130120000_perfil.sql`: perfil da pessoa (nome, aniversário, renda, objetivos)
 
 **2. Chaves.** Copie `.env.example` para `.env` e preencha com a URL do projeto e a chave
 **publicável** (publishable/anon). Elas ficam no botão **Connect** do painel do Supabase.
@@ -51,6 +54,7 @@ src/
   app/              # TELAS. Cada arquivo vira uma rota (Expo Router)
     (tabs)/         # telas com a barra de abas: início, extrato, relatórios, dicas
     entrar.tsx      # login / criar conta (única tela acessível sem login)
+    perfil.tsx      # "Vamos nos conhecer": perfil obrigatório no primeiro acesso
     novo-lancamento.tsx  # criar, editar e apagar lançamento
     ajustes.tsx     # orçamento mensal e sair da conta
   components/       # peças reutilizáveis (barra de abas, estrutura de tela...)
@@ -58,6 +62,7 @@ src/
   features/
     auth/           # sessão de login
     finance/        # acesso ao banco (api.ts) e cálculos puros (summaries.ts)
+    profile/        # objetivos e orçamento sugerido
     dashboard/      # blocos da tela inicial
   lib/              # utilitários: supabase, datas, dinheiro, tipos do banco
   theme/            # cores e tema claro/escuro

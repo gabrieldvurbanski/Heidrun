@@ -1,6 +1,7 @@
 import { ErrorState, LoadingState } from '@/components/load-state';
 import { Screen } from '@/components/screen';
 import { CategoryDonut } from '@/features/dashboard/category-donut';
+import { BirthdayCard } from '@/features/dashboard/birthday-card';
 import { DashboardHeader } from '@/features/dashboard/dashboard-header';
 import { QuickActions } from '@/features/dashboard/quick-actions';
 import { RecentTransactions } from '@/features/dashboard/recent-transactions';
@@ -8,7 +9,7 @@ import { SpendingHistory } from '@/features/dashboard/spending-history';
 import { NoBudgetReservoir, SpendingReservoir } from '@/features/dashboard/spending-reservoir';
 import { friendlyError, useCategories, useSettings, useTransactionsBetween } from '@/features/finance/api';
 import { categorySlices, inRange, spendingHistory, totals } from '@/features/finance/summaries';
-import { formatMonthName, monthEnd, monthStart, todayISO, yearStart } from '@/lib/dates';
+import { ageOn, formatMonthName, isBirthday, monthEnd, monthStart, todayISO, yearStart } from '@/lib/dates';
 
 /**
  * Tela inicial. A ordem segue a pergunta da pessoa ao abrir o app:
@@ -28,13 +29,15 @@ export default function DashboardScreen() {
   const settings = useSettings();
 
   const monthLabel = formatMonthName(today);
+  const name = settings.data?.display_name ?? null;
+  const birthDate = settings.data?.birth_date ?? null;
   const queries = [transactions, categories, settings];
   const error = queries.find((query) => query.error)?.error;
 
   if (error) {
     return (
       <Screen>
-        <DashboardHeader monthLabel={monthLabel} />
+        <DashboardHeader monthLabel={monthLabel} name={name} />
         <ErrorState message={friendlyError(error)} onRetry={() => queries.forEach((query) => query.refetch())} />
       </Screen>
     );
@@ -43,7 +46,7 @@ export default function DashboardScreen() {
   if (!transactions.data || !categories.data || settings.isPending) {
     return (
       <Screen>
-        <DashboardHeader monthLabel={monthLabel} />
+        <DashboardHeader monthLabel={monthLabel} name={name} />
         <LoadingState />
       </Screen>
     );
@@ -66,7 +69,8 @@ export default function DashboardScreen() {
 
   return (
     <Screen>
-      <DashboardHeader monthLabel={monthLabel} />
+      <DashboardHeader monthLabel={monthLabel} name={name} />
+      {birthDate && isBirthday(birthDate, today) && <BirthdayCard name={name ?? 'você'} age={ageOn(birthDate, today)} />}
       {budgetCents ? (
         <SpendingReservoir spentCents={expenseCents} budgetCents={budgetCents} todayISO={today} />
       ) : (
