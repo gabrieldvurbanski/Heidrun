@@ -1,10 +1,11 @@
-import { useRef, type ComponentRef } from 'react';
+import { useEffect, useRef, type ComponentRef } from 'react';
 import type { View } from 'react-native';
 import { BlurTargetView } from 'expo-blur';
 import { TabList, TabSlot, TabTrigger, Tabs } from 'expo-router/ui';
 import { ChartPie, House, Lightbulb, ReceiptText } from 'lucide-react-native';
 
 import { FloatingTabBar, NewEntryButton, TabBarButton } from '@/components/tab-bar';
+import { useMaterializeRecurring } from '@/features/finance/api';
 
 /**
  * Abas principais. Cada <TabTrigger> aponta para um arquivo desta pasta:
@@ -13,6 +14,10 @@ import { FloatingTabBar, NewEntryButton, TabBarButton } from '@/components/tab-b
 export default function TabsLayout() {
   // Marca o conteúdo das telas como "alvo" do desfoque da barra (exigência do Android).
   const screensRef = useRef<ComponentRef<typeof View>>(null);
+
+  // Ao abrir o app: lança as contas fixas que venceram desde a última vez.
+  const { mutate: materializeRecurring } = useMaterializeRecurring();
+  useEffect(() => materializeRecurring(), [materializeRecurring]);
 
   return (
     <Tabs>

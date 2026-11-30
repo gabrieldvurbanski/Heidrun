@@ -118,6 +118,12 @@ export default function SettingsScreen() {
           </View>
 
           <View className="gap-3">
+            <AppText variant="heading">Contas fixas</AppText>
+            <AppText tone="muted">Aluguel, assinaturas, salário: o que o app lança sozinho todo mês.</AppText>
+            <PrimaryButton label="Ver contas fixas" variant="ghost" onPress={() => router.push('/contas-fixas')} />
+          </View>
+
+          <View className="gap-3">
             <AppText variant="heading">Conta</AppText>
             <Glass className="gap-1 p-4">
               <AppText variant="caption" tone="muted">

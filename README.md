@@ -20,6 +20,7 @@ cada arquivo de `supabase/migrations/` (cole o conteúdo inteiro e clique em **R
 
 1. `20261130000000_fase1.sql`: contas, categorias, lançamentos e segurança
 2. `20261130120000_perfil.sql`: perfil da pessoa (nome, aniversário, renda, objetivos)
+3. `20261130180000_contas_fixas_parcelas.sql`: contas fixas (recorrentes) e compras parceladas
 
 **2. Chaves.** Copie `.env.example` para `.env` e preencha com a URL do projeto e a chave
 **publicável** (publishable/anon). Elas ficam no botão **Connect** do painel do Supabase.
@@ -42,7 +43,7 @@ npx expo start -c
 | `npx expo start` | Roda o app em modo de desenvolvimento |
 | `npm run typecheck` | Confere os tipos do TypeScript |
 | `npm run lint` | Procura problemas no código |
-| `npm test` | Roda os testes dos cálculos (datas, dinheiro, resumos do painel) |
+| `npm test` | Roda os testes dos cálculos (datas, dinheiro, parcelas, painel e dicas) |
 | `npm run export:web` | Gera a versão web final na pasta `dist/` |
 
 ## Estrutura de pastas
@@ -56,13 +57,15 @@ src/
     entrar.tsx      # login / criar conta (única tela acessível sem login)
     perfil.tsx      # "Vamos nos conhecer": perfil obrigatório no primeiro acesso
     novo-lancamento.tsx  # criar, editar e apagar lançamento
-    ajustes.tsx     # orçamento mensal e sair da conta
+    ajustes.tsx     # perfil, orçamento mensal, contas fixas e sair da conta
+    contas-fixas.tsx  # contas que o app lança sozinho todo mês
   components/       # peças reutilizáveis (barra de abas, estrutura de tela...)
     ui/             # peças básicas: AppText, Card, IconButton, SegmentedControl
   features/
     auth/           # sessão de login
     finance/        # acesso ao banco (api.ts) e cálculos puros (summaries.ts)
     profile/        # objetivos e orçamento sugerido
+    insights/       # motor de dicas (regras puras + testes) e cards da aba Dicas
     dashboard/      # blocos da tela inicial
   lib/              # utilitários: supabase, datas, dinheiro, tipos do banco
   theme/            # cores e tema claro/escuro

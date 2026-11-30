@@ -8,6 +8,13 @@ const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' 
 /** Maior valor aceito num lançamento: R$ 1 bilhão (mesmo limite do banco). */
 export const MAX_AMOUNT_CENTS = 100_000_000_000;
 
+const brlWhole = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+
+/** Valor arredondado em reais, para textos: 348290 -> "R$ 3.483". */
+export function formatBRLWhole(cents: number): string {
+  return brlWhole.format(Math.round(cents / 100));
+}
+
 /** 348290 -> "R$ 3.482,90" */
 export function formatBRL(cents: number): string {
   return brl.format(cents / 100);

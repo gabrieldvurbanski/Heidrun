@@ -17,11 +17,16 @@ import {
   friendlyError,
   useAccounts,
   useCategories,
+  useCreateInstallments,
+  useCreateRecurringRule,
+  useDeleteInstallmentGroup,
   useDeleteTransaction,
   useSaveTransaction,
   useTransaction,
 } from '@/features/finance/api';
-import { addDays, formatBRDate, parseBRDate, todayISO } from '@/lib/dates';
+import { MAX_INSTALLMENTS, MIN_INSTALLMENTS, splitInstallments } from '@/features/finance/installments';
+import { addDays, dayOf, formatBRDate, parseBRDate, todayISO } from '@/lib/dates';
+import { uuidV4 } from '@/lib/uuid';
 import { centsFromDigits, formatBRL } from '@/lib/money';
 import { useTheme } from '@/theme/theme-provider';
 
@@ -34,11 +39,22 @@ const schema = z
     accountId: z.string({ message: 'Escolha uma conta.' }).min(1, 'Escolha uma conta.'),
     dateChoice: z.enum(['today', 'yesterday', 'other']),
     customDate: z.string(),
+    // Só uma vez | todo mês (conta fixa) | parcelado
+    repeat: z.enum(['once', 'monthly', 'installments']),
+    installmentCount: z.string(),
   })
   .refine((values) => values.dateChoice !== 'other' || parseBRDate(values.customDate) !== null, {
     path: ['customDate'],
     message: 'Use o formato dia/mês/ano, como 18/11/2026.',
-  });
+  })
+  .refine(
+    (values) => {
+      if (values.repeat !== 'installments') return true;
+      const count = Number(values.installmentCount);
+      return Number.isInteger(count) && count >= MIN_INSTALLMENTS && count <= MAX_INSTALLMENTS;
+    },
+    { path: ['installmentCount'], message: `Escolha de ${MIN_INSTALLMENTS} a ${MAX_INSTALLMENTS} parcelas.` },
+  );
 type FormValues = z.infer<typeof schema>;
 
 /** Converte a escolha de data do formulário em 'AAAA-MM-DD'. */
@@ -56,13 +72,12 @@ function dateToChoice(iso: string): Pick<FormValues, 'dateChoice' | 'customDate'
 }
 
 /** Pergunta antes de apagar (no navegador, o Alert nativo não existe). */
-function confirmDelete(onConfirm: () => void) {
-  const message = 'Este lançamento será apagado de vez.';
+function confirmDelete(onConfirm: () => void, message = 'Este lançamento será apagado de vez.') {
   if (Platform.OS === 'web') {
     if (window.confirm(message)) onConfirm();
     return;
   }
-  Alert.alert('Apagar lançamento?', message, [
+  Alert.alert('Apagar?', message, [
     { text: 'Cancelar', style: 'cancel' },
     { text: 'Apagar', style: 'destructive', onPress: onConfirm },
   ]);
@@ -72,12 +87,13 @@ function confirmDelete(onConfirm: () => void) {
  * Criar ou editar um lançamento.
  * - /novo-lancamento            -> novo gasto
  * - /novo-lancamento?tipo=entrada -> nova entrada
+ * - /novo-lancamento?repetir=mensal -> nova conta fixa
  * - /novo-lancamento?id=...     -> editar (e apagar)
  */
 export default function TransactionFormScreen() {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
-  const params = useLocalSearchParams<{ id?: string; tipo?: string }>();
+  const params = useLocalSearchParams<{ id?: string; tipo?: string; repetir?: string }>();
   const editingId = params.id;
 
   const accounts = useAccounts();
@@ -85,6 +101,9 @@ export default function TransactionFormScreen() {
   const existing = useTransaction(editingId);
   const save = useSaveTransaction();
   const remove = useDeleteTransaction();
+  const createRule = useCreateRecurringRule();
+  const createInstallments = useCreateInstallments();
+  const removeGroup = useDeleteInstallmentGroup();
 
   const { control, handleSubmit, setValue, reset, formState } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -96,11 +115,16 @@ export default function TransactionFormScreen() {
       accountId: '',
       dateChoice: 'today',
       customDate: '',
+      repeat: params.repetir === 'mensal' ? 'monthly' : 'once',
+      installmentCount: '',
     },
   });
   const type = useWatch({ control, name: 'type' });
   const accountId = useWatch({ control, name: 'accountId' });
   const dateChoice = useWatch({ control, name: 'dateChoice' });
+  const repeat = useWatch({ control, name: 'repeat' });
+  const amountCents = useWatch({ control, name: 'amountCents' });
+  const installmentCount = Number(useWatch({ control, name: 'installmentCount' })) || 0;
 
   // Conta padrão: a primeira da lista (só para lançamentos novos).
   const firstAccountId = accounts.data?.[0]?.id;
@@ -119,6 +143,8 @@ export default function TransactionFormScreen() {
       categoryId: loaded.category_id ?? '',
       accountId: loaded.account_id,
       ...dateToChoice(loaded.occurred_on),
+      repeat: 'once', // ao editar, mexemos só neste lançamento
+      installmentCount: '',
     });
   }, [loaded, reset]);
 
@@ -129,22 +155,63 @@ export default function TransactionFormScreen() {
 
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
+  const categoryName = (id: string) => categories.data?.find((category) => category.id === id)?.name ?? 'Lançamento';
+
   const onSubmit = handleSubmit(async (values) => {
-    await save.mutateAsync({
-      id: editingId,
-      type: values.type,
-      amount_cents: values.amountCents,
-      description: values.description || null,
-      category_id: values.categoryId,
-      account_id: values.accountId,
-      occurred_on: resolveDate(values),
-    });
+    const date = resolveDate(values);
+    const description = values.description || null;
+
+    if (!editingId && values.repeat === 'monthly') {
+      // Conta fixa: o app lança sozinho todo mês, no mesmo dia.
+      await createRule.mutateAsync({
+        type: values.type,
+        amount_cents: values.amountCents,
+        description: description ?? categoryName(values.categoryId),
+        category_id: values.categoryId,
+        account_id: values.accountId,
+        day_of_month: dayOf(date),
+        starts_on: date,
+      });
+    } else if (!editingId && values.repeat === 'installments') {
+      // Parcelado: cria todas as parcelas de uma vez, uma por mês.
+      const groupId = uuidV4();
+      const count = Number(values.installmentCount);
+      const label = description ?? categoryName(values.categoryId);
+      await createInstallments.mutateAsync(
+        splitInstallments(values.amountCents, count, date).map((part) => ({
+          type: 'expense' as const,
+          amount_cents: part.amountCents,
+          occurred_on: part.date,
+          description: `${label} (${part.number}/${count})`,
+          category_id: values.categoryId,
+          account_id: values.accountId,
+          installment_group_id: groupId,
+          installment_number: part.number,
+          installment_count: count,
+        })),
+      );
+    } else {
+      await save.mutateAsync({
+        id: editingId,
+        type: values.type,
+        amount_cents: values.amountCents,
+        description,
+        category_id: values.categoryId,
+        account_id: values.accountId,
+        occurred_on: date,
+      });
+    }
     close();
   });
 
   const isLoading = accounts.isPending || categories.isPending || (Boolean(editingId) && existing.isPending);
   const loadError = accounts.error ?? categories.error ?? existing.error;
-  const actionError = save.error ?? remove.error;
+  const actionError = save.error ?? remove.error ?? createRule.error ?? createInstallments.error ?? removeGroup.error;
+  const isSaving = save.isPending || createRule.isPending || createInstallments.isPending;
+  const installmentPreview =
+    repeat === 'installments' && installmentCount >= MIN_INSTALLMENTS && amountCents > 0
+      ? splitInstallments(amountCents, Math.min(installmentCount, MAX_INSTALLMENTS), todayISO())
+      : null;
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1">
@@ -195,7 +262,7 @@ export default function TransactionFormScreen() {
                 render={({ field }) => (
                   <Glass tint="amber" radius={24} className="gap-1 px-5 py-4">
                     <AppText variant="label" style={{ color: '#E6DABD' }}>
-                      Valor
+                      {repeat === 'installments' ? 'Valor total da compra' : 'Valor'}
                     </AppText>
                     <TextInput
                       value={formatBRL(field.value)}
@@ -215,6 +282,68 @@ export default function TransactionFormScreen() {
                   </Glass>
                 )}
               />
+
+              {!editingId && (
+                <Controller
+                  control={control}
+                  name="repeat"
+                  render={({ field }) => (
+                    <ChipSelect
+                      label="Repetir"
+                      options={[
+                        { value: 'once', label: 'Só uma vez' },
+                        { value: 'monthly', label: 'Todo mês' },
+                        ...(type === 'expense' ? [{ value: 'installments', label: 'Parcelado' }] : []),
+                      ]}
+                      value={field.value}
+                      onChange={field.onChange}
+                    />
+                  )}
+                />
+              )}
+              {!editingId && repeat === 'installments' && type === 'expense' && (
+                <Controller
+                  control={control}
+                  name="installmentCount"
+                  render={({ field }) => (
+                    <View className="gap-1.5">
+                      <TextField
+                        label="Em quantas parcelas?"
+                        value={field.value}
+                        onChangeText={(text) => field.onChange(text.replace(/\D/g, '').slice(0, 2))}
+                        onBlur={field.onBlur}
+                        placeholder="Ex.: 10"
+                        keyboardType="number-pad"
+                        maxLength={2}
+                        error={formState.errors.installmentCount?.message}
+                      />
+                      {installmentPreview && (
+                        <AppText tone="primary" className="font-sans-semibold">
+                          {installmentPreview.length}x de {formatBRL(installmentPreview[installmentPreview.length - 1].amountCents)}
+                          {installmentPreview[0].amountCents !== installmentPreview[1].amountCents
+                            ? ` (a 1ª de ${formatBRL(installmentPreview[0].amountCents)})`
+                            : ''}
+                        </AppText>
+                      )}
+                    </View>
+                  )}
+                />
+              )}
+              {!editingId && repeat === 'monthly' && (
+                <AppText variant="caption" tone="muted">
+                  Vira uma conta fixa: o app lança sozinho todo mês, no mesmo dia da data escolhida abaixo. Para parar, vá em Ajustes {'>'} Contas fixas.
+                </AppText>
+              )}
+              {loaded?.recurring_rule_id && (
+                <AppText variant="caption" tone="muted">
+                  Este lançamento veio de uma conta fixa. Mudar aqui altera só este mês. Para parar de repetir, vá em Ajustes {'>'} Contas fixas.
+                </AppText>
+              )}
+              {loaded?.installment_group_id && (
+                <AppText variant="caption" tone="muted">
+                  Parcela {loaded.installment_number} de {loaded.installment_count}. Mudar aqui altera só esta parcela.
+                </AppText>
+              )}
 
               <Controller
                 control={control}
@@ -265,7 +394,7 @@ export default function TransactionFormScreen() {
                 name="dateChoice"
                 render={({ field }) => (
                   <ChipSelect
-                    label="Data"
+                    label={repeat === 'installments' ? 'Data da 1ª parcela' : repeat === 'monthly' ? 'Data do 1º lançamento' : 'Data'}
                     options={[
                       { value: 'today', label: 'Hoje' },
                       { value: 'yesterday', label: 'Ontem' },
@@ -303,9 +432,19 @@ export default function TransactionFormScreen() {
 
               <View className="gap-2 pt-2">
                 <PrimaryButton
-                  label={editingId ? 'Salvar alterações' : type === 'expense' ? 'Registrar gasto' : 'Registrar entrada'}
+                  label={
+                    editingId
+                      ? 'Salvar alterações'
+                      : repeat === 'monthly'
+                        ? 'Criar conta fixa'
+                        : repeat === 'installments'
+                          ? 'Registrar parcelas'
+                          : type === 'expense'
+                            ? 'Registrar gasto'
+                            : 'Registrar entrada'
+                  }
                   onPress={() => onSubmit()}
-                  loading={save.isPending}
+                  loading={isSaving}
                 />
                 {editingId && (
                   <PrimaryButton
@@ -313,6 +452,19 @@ export default function TransactionFormScreen() {
                     variant="danger"
                     loading={remove.isPending}
                     onPress={() => confirmDelete(() => remove.mutate(editingId, { onSuccess: close }))}
+                  />
+                )}
+                {loaded?.installment_group_id && (
+                  <PrimaryButton
+                    label={`Apagar todas as ${loaded.installment_count} parcelas`}
+                    variant="danger"
+                    loading={removeGroup.isPending}
+                    onPress={() =>
+                      confirmDelete(
+                        () => removeGroup.mutate(loaded.installment_group_id!, { onSuccess: close }),
+                        `Todas as ${loaded.installment_count} parcelas desta compra serão apagadas de vez.`,
+                      )
+                    }
                   />
                 )}
               </View>

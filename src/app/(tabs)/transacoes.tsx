@@ -89,6 +89,7 @@ export default function StatementScreen() {
                     key={item.id}
                     transaction={item}
                     categoryName={categoryName(item.category_id)}
+                    meta={item.occurred_on > todayISO() ? 'a vencer' : item.recurring_rule_id ? 'conta fixa' : undefined}
                     isLast={index === group.items.length - 1}
                   />
                 ))}

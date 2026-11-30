@@ -1,18 +1,42 @@
-import { Lightbulb } from 'lucide-react-native';
+import { View } from 'react-native';
 
-import { EmptyState } from '@/components/empty-state';
+import { ErrorState, LoadingState } from '@/components/load-state';
 import { Screen } from '@/components/screen';
 import { AppText } from '@/components/ui/app-text';
+import { friendlyError, useSettings } from '@/features/finance/api';
+import { InsightCard } from '@/features/insights/insight-card';
+import { useInsights } from '@/features/insights/use-insights';
 
-export default function DicasScreen() {
+/** Dicas, alertas e conquistas, calculados a partir do perfil e dos gastos. */
+export default function TipsScreen() {
+  const settings = useSettings();
+  const { insights, isReady, error, retry } = useInsights();
+  const name = settings.data?.display_name;
+
   return (
     <Screen>
-      <AppText variant="title">Dicas</AppText>
-      <EmptyState
-        icon={Lightbulb}
-        title="Dicas para o seu dinheiro"
-        description="Na Fase 4 o app vai analisar seus gastos e sugerir onde economizar e como organizar o patrimônio."
-      />
+      <View className="gap-2">
+        <AppText variant="title">{name ? `Dicas para você, ${name}` : 'Dicas para você'}</AppText>
+        <AppText tone="muted">
+          Baseadas no seu perfil e nos seus gastos. Elas mudam sozinhas conforme você registra.
+        </AppText>
+      </View>
+
+      {error ? (
+        <ErrorState message={friendlyError(error)} onRetry={retry} />
+      ) : !isReady ? (
+        <LoadingState />
+      ) : (
+        <View className="gap-3">
+          {insights.map((insight) => (
+            <InsightCard key={insight.id} insight={insight} />
+          ))}
+        </View>
+      )}
+
+      <AppText variant="caption" tone="muted">
+        As dicas são educação financeira calculada com os seus próprios dados. Não são recomendação de investimento.
+      </AppText>
     </Screen>
   );
 }

@@ -1,15 +1,23 @@
+import { Link } from 'expo-router';
+import { View } from 'react-native';
+import { ChevronRight } from 'lucide-react-native';
+
 import { ErrorState, LoadingState } from '@/components/load-state';
 import { Screen } from '@/components/screen';
-import { CategoryDonut } from '@/features/dashboard/category-donut';
+import { AppText } from '@/components/ui/app-text';
 import { BirthdayCard } from '@/features/dashboard/birthday-card';
+import { CategoryDonut } from '@/features/dashboard/category-donut';
 import { DashboardHeader } from '@/features/dashboard/dashboard-header';
 import { QuickActions } from '@/features/dashboard/quick-actions';
 import { RecentTransactions } from '@/features/dashboard/recent-transactions';
 import { SpendingHistory } from '@/features/dashboard/spending-history';
 import { NoBudgetReservoir, SpendingReservoir } from '@/features/dashboard/spending-reservoir';
-import { friendlyError, useCategories, useSettings, useTransactionsBetween } from '@/features/finance/api';
+import { friendlyError, useCategories, useRecurringRules, useSettings, useTransactionsBetween } from '@/features/finance/api';
+import { upcomingThisMonth } from '@/features/finance/commitments';
 import { categorySlices, inRange, spendingHistory, totals } from '@/features/finance/summaries';
-import { ageOn, formatMonthName, isBirthday, monthEnd, monthStart, todayISO, yearStart } from '@/lib/dates';
+import { InsightCard } from '@/features/insights/insight-card';
+import { dashboardRange, useInsights } from '@/features/insights/use-insights';
+import { ageOn, formatMonthName, isBirthday, monthStart, todayISO, yearStart } from '@/lib/dates';
 
 /**
  * Tela inicial. A ordem segue a pergunta da pessoa ao abrir o app:
@@ -19,19 +27,19 @@ export default function DashboardScreen() {
   const today = todayISO();
   const thisMonth = monthStart(today);
   const thisYear = yearStart(today);
-  const historyStart = monthStart(today, -5);
-  // Uma única busca cobre o mês, o histórico de 6 meses e o ano.
-  const from = historyStart < thisYear ? historyStart : thisYear;
-  const to = monthEnd(today);
+  // Uma única busca cobre o mês, o histórico de 6 meses e o ano (a mesma das dicas).
+  const { from, to } = dashboardRange(today);
 
   const transactions = useTransactionsBetween(from, to);
   const categories = useCategories();
   const settings = useSettings();
+  const rules = useRecurringRules();
+  const { insights } = useInsights();
 
   const monthLabel = formatMonthName(today);
   const name = settings.data?.display_name ?? null;
   const birthDate = settings.data?.birth_date ?? null;
-  const queries = [transactions, categories, settings];
+  const queries = [transactions, categories, settings, rules];
   const error = queries.find((query) => query.error)?.error;
 
   if (error) {
@@ -43,7 +51,7 @@ export default function DashboardScreen() {
     );
   }
 
-  if (!transactions.data || !categories.data || settings.isPending) {
+  if (!transactions.data || !categories.data || !rules.data || settings.isPending) {
     return (
       <Screen>
         <DashboardHeader monthLabel={monthLabel} name={name} />
@@ -55,7 +63,10 @@ export default function DashboardScreen() {
   const all = transactions.data;
   const monthItems = inRange(all, thisMonth, to);
   const yearItems = inRange(all, thisYear, to);
-  const { expenseCents } = totals(monthItems);
+  // "Já gastou" = até hoje. O que tem data mais para frente no mês (parcelas, agendados) é "a vencer".
+  const { expenseCents } = totals(monthItems.filter((item) => item.occurred_on <= today));
+  const committedCents = upcomingThisMonth(rules.data, monthItems, today).reduce((sum, item) => sum + item.amountCents, 0);
+  const topInsight = insights[0];
   const budgetCents = settings.data?.monthly_budget_cents ?? null;
 
   // O Ano reaproveita as cores do Mês, para a mesma categoria não mudar de cor ao alternar.
@@ -72,11 +83,26 @@ export default function DashboardScreen() {
       <DashboardHeader monthLabel={monthLabel} name={name} />
       {birthDate && isBirthday(birthDate, today) && <BirthdayCard name={name ?? 'você'} age={ageOn(birthDate, today)} />}
       {budgetCents ? (
-        <SpendingReservoir spentCents={expenseCents} budgetCents={budgetCents} todayISO={today} />
+        <SpendingReservoir spentCents={expenseCents} committedCents={committedCents} budgetCents={budgetCents} todayISO={today} />
       ) : (
         <NoBudgetReservoir spentCents={expenseCents} />
       )}
       <QuickActions />
+      {topInsight && (
+        <View className="gap-2">
+          <InsightCard insight={topInsight} />
+          {insights.length > 1 && (
+            <Link href="/dicas" className="self-start">
+              <View className="min-h-[36px] flex-row items-center gap-1">
+                <AppText variant="label" tone="primary" className="font-sans-semibold">
+                  Ver as {insights.length} dicas para você
+                </AppText>
+                <ChevronRight size={16} color="#F5C33B" />
+              </View>
+            </Link>
+          )}
+        </View>
+      )}
       <SpendingHistory data={spendingHistory(all, today)} />
       <CategoryDonut monthSlices={monthSlices} yearSlices={yearSlices} />
       <RecentTransactions transactions={all.slice(0, 4)} categoryName={categoryName} />

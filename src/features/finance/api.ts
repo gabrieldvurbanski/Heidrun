@@ -4,10 +4,12 @@
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { Database, Transaction, UserSettings } from '@/lib/database.types';
+import type { Database, RecurringRule, Transaction, UserSettings } from '@/lib/database.types';
+import { todayISO } from '@/lib/dates';
 import { supabase } from '@/lib/supabase';
 
 type TransactionInsert = Database['public']['Tables']['transactions']['Insert'];
+type RecurringRuleInsert = Database['public']['Tables']['recurring_rules']['Insert'];
 
 export const queryKeys = {
   settings: ['settings'] as const,
@@ -16,6 +18,8 @@ export const queryKeys = {
   transactions: ['transactions'] as const,
   transactionsBetween: (from: string, to: string) => ['transactions', from, to] as const,
   transaction: (id: string) => ['transactions', 'one', id] as const,
+  futureInstallments: (after: string) => ['transactions', 'future-installments', after] as const,
+  recurringRules: ['recurring-rules'] as const,
 };
 
 /** O Supabase devolve { data, error }; aqui transformamos erro em exceção. */
@@ -137,6 +141,94 @@ export function useSaveProfile() {
       );
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.settings }),
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Contas fixas e parcelas
+// ---------------------------------------------------------------------------
+
+export function useRecurringRules() {
+  return useQuery({
+    queryKey: queryKeys.recurringRules,
+    queryFn: async () =>
+      unwrap(await supabase.from('recurring_rules').select('*').order('day_of_month').order('created_at')),
+  });
+}
+
+/** Parcelas com data depois de `after` (usado pelas dicas sobre dívidas futuras). */
+export function useFutureInstallments(after: string) {
+  return useQuery({
+    queryKey: queryKeys.futureInstallments(after),
+    queryFn: async () =>
+      unwrap(
+        await supabase
+          .from('transactions')
+          .select('amount_cents, occurred_on, installment_group_id')
+          .not('installment_group_id', 'is', null)
+          .gt('occurred_on', after),
+      ),
+  });
+}
+
+/** Lança no banco as contas fixas que já venceram. O app chama ao abrir. */
+export function useMaterializeRecurring() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => unwrap(await supabase.rpc('materialize_recurring', { p_today: todayISO() })),
+    onSuccess: (inserted) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.recurringRules });
+      if ((inserted ?? 0) > 0) queryClient.invalidateQueries({ queryKey: queryKeys.transactions });
+    },
+  });
+}
+
+/** Cria uma conta fixa e já lança o mês atual, se a data for hoje ou antes. */
+export function useCreateRecurringRule() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (rule: RecurringRuleInsert): Promise<RecurringRule> => {
+      const created = unwrapRow<RecurringRule>(await supabase.from('recurring_rules').insert(rule).select().single());
+      unwrap(await supabase.rpc('materialize_recurring', { p_today: todayISO() }));
+      return created;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.recurringRules });
+      queryClient.invalidateQueries({ queryKey: queryKeys.transactions });
+    },
+  });
+}
+
+/** "Parar de repetir": a conta fixa deixa de lançar a partir de hoje (o histórico fica). */
+export function useStopRecurringRule() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      unwrap(await supabase.from('recurring_rules').update({ ends_on: todayISO() }).eq('id', id));
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.recurringRules }),
+  });
+}
+
+/** Cria todas as parcelas de uma compra de uma vez (ou todas, ou nenhuma). */
+export function useCreateInstallments() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (rows: TransactionInsert[]) => {
+      unwrap(await supabase.from('transactions').insert(rows));
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.transactions }),
+  });
+}
+
+/** Apaga todas as parcelas de uma compra. */
+export function useDeleteInstallmentGroup() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (groupId: string) => {
+      unwrap(await supabase.from('transactions').delete().eq('installment_group_id', groupId));
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.transactions }),
   });
 }
 

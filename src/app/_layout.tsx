@@ -58,6 +58,7 @@ function RootNavigator() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="novo-lancamento" options={{ presentation: 'modal', contentStyle: { backgroundColor: '#0B0A08' } }} />
         <Stack.Screen name="ajustes" />
+        <Stack.Screen name="contas-fixas" />
       </Stack.Protected>
       <Stack.Protected guard={isSignedIn}>
         <Stack.Screen name="perfil" />

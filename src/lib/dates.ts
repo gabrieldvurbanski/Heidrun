@@ -116,3 +116,19 @@ export function ageOn(birthISO: string, todayISO: string): number {
   const years = Number(todayISO.slice(0, 4)) - Number(birthISO.slice(0, 4));
   return todayISO.slice(5) >= birthISO.slice(5) ? years : years - 1;
 }
+
+/** Dia N de um mês (ISO do mês), ou o último dia se o mês for mais curto. dueDate(31, '2026-02-01') -> '2026-02-28'. */
+export function dayOfMonthIn(day: number, monthISO: string): string {
+  const lastDay = parseISODate(monthEnd(monthISO)).getDate();
+  return `${monthISO.slice(0, 7)}-${pad(Math.min(day, lastDay))}`;
+}
+
+/** Mesmo dia N meses depois (ajustando fim de mês): addMonths('2026-01-31', 1) -> '2026-02-28'. */
+export function addMonths(iso: string, months: number): string {
+  return dayOfMonthIn(Number(iso.slice(8, 10)), monthStart(iso, months));
+}
+
+/** Dia do mês de uma data ISO: '2026-11-18' -> 18. */
+export function dayOf(iso: string): number {
+  return Number(iso.slice(8, 10));
+}

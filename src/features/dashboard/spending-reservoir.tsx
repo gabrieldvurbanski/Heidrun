@@ -37,7 +37,10 @@ function wavePath(width: number, height: number): string {
 }
 
 type SpendingReservoirProps = {
+  /** Gastos até hoje. */
   spentCents: number;
+  /** O que ainda vai vencer neste mês (contas fixas e parcelas). */
+  committedCents: number;
   budgetCents: number;
   todayISO: string;
 };
@@ -46,8 +49,9 @@ type SpendingReservoirProps = {
  * O cartão principal: um reservatório de vidro com "mel" dentro.
  * O nível do líquido é quanto do orçamento AINDA resta para gastar no mês.
  */
-export function SpendingReservoir({ spentCents, budgetCents, todayISO }: SpendingReservoirProps) {
-  const remainingCents = budgetCents - spentCents;
+export function SpendingReservoir({ spentCents, committedCents, budgetCents, todayISO }: SpendingReservoirProps) {
+  // O que sobra de verdade: orçamento - já gasto - o que ainda vai vencer.
+  const remainingCents = budgetCents - spentCents - committedCents;
   const isOver = remainingCents < 0;
   const remainingRatio = budgetCents > 0 ? Math.min(Math.max(remainingCents / budgetCents, 0), 1) : 0;
   const daysLeft = daysLeftInMonth(todayISO);
@@ -83,9 +87,10 @@ export function SpendingReservoir({ spentCents, budgetCents, todayISO }: Spendin
     transform: [{ translateX: -drift.value * size.width }],
   }));
 
+  const overByCommitments = isOver && spentCents <= budgetCents;
   const summary = isOver
-    ? `Você passou ${formatBRL(-remainingCents)} do orçamento de ${formatBRL(budgetCents)}.`
-    : `Ainda pode gastar ${formatBRL(remainingCents)} até o fim do mês, cerca de ${formatBRL(perDayCents)} por dia.`;
+    ? `Você passa ${formatBRL(-remainingCents)} do orçamento de ${formatBRL(budgetCents)}, contando o que ainda vence.`
+    : `Ainda pode gastar ${formatBRL(remainingCents)} até o fim do mês, cerca de ${formatBRL(perDayCents)} por dia. Orçamento de ${formatBRL(budgetCents)}.`;
 
   return (
     <Glass radius={32} tint="amber" style={{ minHeight: 300 }}>
@@ -121,7 +126,7 @@ export function SpendingReservoir({ spentCents, budgetCents, todayISO }: Spendin
           <View className="gap-2">
             <View className="flex-row items-center justify-between gap-3">
               <AppText variant="label" style={{ color: CREAM }}>
-                {isOver ? 'Passou do orçamento' : 'Ainda pode gastar'}
+                {overByCommitments ? 'Com o que vence, passa do limite' : isOver ? 'Passou do orçamento' : 'Ainda pode gastar'}
               </AppText>
               <Glass radius={999} className="px-3 py-1">
                 <AppText variant="caption" className="font-sans-medium" style={{ color: CREAM }}>
@@ -138,11 +143,14 @@ export function SpendingReservoir({ spentCents, budgetCents, todayISO }: Spendin
               </AppText>
             </AppText>
 
-            {!isOver && (
-              <AppText style={{ color: CREAM }}>
-                Cerca de <AppText className="font-sans-semibold text-ink">{formatBRL(perDayCents)}</AppText> por dia
-              </AppText>
-            )}
+            <AppText style={{ color: CREAM }}>
+              {!isOver && (
+                <>
+                  Cerca de <AppText className="font-sans-semibold text-ink">{formatBRL(perDayCents)}</AppText> por dia ·{' '}
+                </>
+              )}
+              orçamento de {formatBRL(budgetCents)}
+            </AppText>
           </View>
 
           <View className="flex-row gap-4">
@@ -154,9 +162,9 @@ export function SpendingReservoir({ spentCents, budgetCents, todayISO }: Spendin
             </View>
             <View className="flex-1 gap-0.5">
               <AppText variant="caption" style={{ color: CREAM }}>
-                Orçamento do mês
+                A vencer este mês
               </AppText>
-              <AppText variant="amount">{formatBRL(budgetCents)}</AppText>
+              <AppText variant="amount">{formatBRL(committedCents)}</AppText>
             </View>
           </View>
         </View>

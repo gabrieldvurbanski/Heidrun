@@ -70,8 +70,32 @@ export type Transaction = {
   description: string | null;
   account_id: string;
   category_id: string | null;
+  /** Veio de uma conta fixa (lançado automaticamente). */
+  recurring_rule_id: string | null;
+  /** Parcela de uma compra parcelada: grupo, número (1..N) e total de parcelas. */
+  installment_group_id: string | null;
+  installment_number: number | null;
+  installment_count: number | null;
   created_at: string;
   updated_at: string;
+};
+
+/** Conta fixa: "todo mês, no dia X, lançar Y". */
+export type RecurringRule = {
+  id: string;
+  user_id: string;
+  type: TransactionType;
+  amount_cents: number;
+  description: string;
+  account_id: string;
+  category_id: string | null;
+  day_of_month: number;
+  starts_on: string;
+  /** Vazio = repete para sempre. */
+  ends_on: string | null;
+  /** Até que data já foi lançada automaticamente. */
+  generated_through: string | null;
+  created_at: string;
 };
 
 export type Database = {
@@ -81,9 +105,13 @@ export type Database = {
       accounts: Table<Account, 'name'>;
       categories: Table<Category, 'name' | 'type'>;
       transactions: Table<Transaction, 'type' | 'amount_cents' | 'account_id'>;
+      recurring_rules: Table<RecurringRule, 'type' | 'amount_cents' | 'description' | 'account_id' | 'day_of_month' | 'starts_on'>;
     };
     Views: { [_ in never]: never };
-    Functions: { [_ in never]: never };
+    Functions: {
+      /** Lança as contas fixas que já venceram (até `p_today`). Devolve quantas lançou. */
+      materialize_recurring: { Args: { p_today: string }; Returns: number };
+    };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };
   };
