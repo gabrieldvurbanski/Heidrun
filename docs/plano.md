@@ -1,4 +1,4 @@
-# Plano técnico: app de controle financeiro pessoal
+# Plano técnico: Heidrun (app de controle financeiro pessoal)
 
 **Contexto:** projeto pessoal · **uso principal no celular** · web + mobile · dados na nuvem com login · dicas por regras agora, IA depois.
 

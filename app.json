@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "Finanças",
-    "slug": "financas",
+    "name": "Heidrun",
+    "slug": "heidrun",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "financas",
+    "scheme": "heidrun",
     "userInterfaceStyle": "dark",
     "ios": {
       "icon": "./assets/expo.icon"

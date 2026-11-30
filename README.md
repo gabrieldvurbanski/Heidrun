@@ -1,4 +1,7 @@
-# Finanças — app de controle financeiro pessoal
+# Heidrun — app de controle financeiro pessoal
+
+> Na mitologia nórdica, Heidrun é a cabra cujo hidromel (vinho de mel) nunca acaba.
+> O app cuida do seu "reservatório" para que ele também não seque antes do fim do mês.
 
 App para registrar entradas e saídas, ver para onde o dinheiro vai e receber dicas de organização.
 Roda no **celular (iOS/Android)** e na **web** a partir de um único código.
