@@ -9,7 +9,7 @@ import {
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
 import { useFonts } from "expo-font";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import {
   Geist_400Regular,
@@ -22,7 +22,10 @@ import { Sora_600SemiBold, Sora_700Bold } from "@expo-google-fonts/sora";
 
 import { SessionProvider, useSession } from "@/features/auth/session-provider";
 import { useSettings } from "@/features/finance/api";
+import { ToastHost } from "@/features/feedback/toast-host";
 import { HeidiCelebrationHost } from "@/features/heidi/heidi-celebration";
+import { queryClient } from "@/lib/query-client";
+import { hideWebSplash } from "@/lib/web-splash";
 import { ThemeProvider } from "@/theme/theme-provider";
 
 // Tema do navegador de telas: escuro e com fundo transparente,
@@ -36,11 +39,6 @@ const navigationTheme = {
     primary: "#F5C33B",
   },
 };
-
-// Cache dos dados do Supabase: reaproveita respostas por 30s e tenta de novo 1 vez se falhar.
-const queryClient = new QueryClient({
-  defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
-});
 
 // Mantém a tela de abertura até as fontes e a sessão carregarem.
 SplashScreen.preventAutoHideAsync();
@@ -65,7 +63,10 @@ function RootNavigator() {
   }, [isSessionLoading, isSignedIn]);
 
   useEffect(() => {
-    if (!isLoading) SplashScreen.hideAsync();
+    if (!isLoading) {
+      SplashScreen.hideAsync();
+      hideWebSplash();
+    }
   }, [isLoading]);
 
   if (isLoading) return null;
@@ -134,6 +135,8 @@ export default function RootLayout() {
               <RootNavigator />
               {/* A Heidi atravessa a tela nas comemorações (meta batida, mês no azul). */}
               <HeidiCelebrationHost />
+              {/* Avisos rápidos no topo ("Gasto registrado", com Desfazer). */}
+              <ToastHost />
             </NavigationThemeProvider>
           </ThemeProvider>
         </SessionProvider>

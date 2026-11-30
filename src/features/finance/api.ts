@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { CreditCard, Database, RecurringRule, Transaction, UserSettings } from '@/lib/database.types';
 import { todayISO } from '@/lib/dates';
+import { queryClient } from '@/lib/query-client';
 import { supabase } from '@/lib/supabase';
 
 type TransactionInsert = Database['public']['Tables']['transactions']['Insert'];
@@ -102,6 +103,15 @@ export function useSaveTransaction() {
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.transactions }),
   });
+}
+
+/**
+ * "Desfazer" de um lançamento recém-criado (chamado pelo aviso, depois que o formulário já fechou,
+ * por isso não é um hook). Apaga e atualiza as telas.
+ */
+export async function undoCreatedTransaction(id: string) {
+  unwrap(await supabase.from('transactions').delete().eq('id', id));
+  await queryClient.invalidateQueries({ queryKey: queryKeys.transactions });
 }
 
 export function useDeleteTransaction() {

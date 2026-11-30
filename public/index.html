@@ -32,11 +32,49 @@
         height: 100%;
         flex: 1;
       }
+
+      /* Tela de abertura (aparece antes do app carregar; o app tira com um fade). */
+      #splash {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        background: radial-gradient(60% 45% at 50% 42%, rgba(245, 195, 59, 0.16), rgba(11, 10, 8, 0) 70%), #0b0a08;
+        transition: opacity 0.4s ease;
+      }
+      #splash img {
+        width: 112px;
+        height: 112px;
+        border-radius: 26px;
+        box-shadow: 0 14px 40px rgba(245, 195, 59, 0.25), 0 2px 0 rgba(255, 255, 255, 0.12) inset;
+        animation: splash-breathe 1.8s ease-in-out infinite;
+      }
+      #splash span {
+        font: 700 22px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        letter-spacing: 0.04em;
+        color: #f5c33b;
+      }
+      @keyframes splash-breathe {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.04); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #splash img { animation: none; }
+        #splash { transition: none; }
+      }
     </style>
   </head>
 
   <body>
     <noscript>Para usar o Heidrun, ative o JavaScript do navegador.</noscript>
     <div id="root"></div>
+    <div id="splash" aria-hidden="true">
+      <img src="/icons/icon-512.png" alt="" width="112" height="112" />
+      <span>Heidrun</span>
+    </div>
   </body>
 </html>

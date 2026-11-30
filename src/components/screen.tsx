@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChevronLeft } from 'lucide-react-native';
 
+import { AppearList } from './appear';
 import { TAB_BAR_SPACE } from './tab-bar';
 import { AppText } from './ui/app-text';
 import { IconButton } from './ui/icon-button';
@@ -35,7 +36,10 @@ export function Screen({ children, stacked }: ScreenProps) {
         paddingBottom: insets.bottom + (stacked ? 32 : TAB_BAR_SPACE),
       }}
       showsVerticalScrollIndicator={false}>
-      <View className="w-full max-w-[520px] gap-7 self-center px-5">{children}</View>
+      <View className="w-full max-w-[520px] gap-7 self-center px-5">
+        {/* As seções entram em cascata, subindo de leve. */}
+        <AppearList>{children}</AppearList>
+      </View>
     </ScrollView>
   );
 }

@@ -9,6 +9,7 @@ import { Glass } from '@/components/ui/glass';
 import { PrimaryButton } from '@/components/ui/primary-button';
 import { TextField } from '@/components/ui/text-field';
 import { friendlyError } from '@/features/finance/api';
+import { showToast } from '@/features/feedback/toast';
 import { celebrate } from '@/features/heidi/celebrate';
 import { useAddMovement, useInvestmentMovements, useInvestments } from '@/features/investments/api';
 import { signedAmount } from '@/features/investments/summary';
@@ -77,6 +78,15 @@ export default function MovementScreen() {
           if (target > 0 && balance < target && balance + added >= target) {
             celebrate(`Meta batida: ${investment?.name}!`);
           }
+          const where = investment?.name ? ` (${investment.name})` : '';
+          showToast({
+            message:
+              action === 'guardar'
+                ? `${formatBRL(amount)} guardados${where}.`
+                : action === 'resgatar'
+                  ? `Resgate de ${formatBRL(amount)} registrado${where}.`
+                  : `Valor atualizado para ${formatBRL(amount)}${where}.`,
+          });
           router.back();
         },
       },

@@ -26,7 +26,9 @@ import {
   useSaveTransaction,
   useTransaction,
   useTransactionsBetween,
+  undoCreatedTransaction,
 } from '@/features/finance/api';
+import { showToast } from '@/features/feedback/toast';
 import { previewWithExpense } from '@/features/budget/category-limits';
 import { StatusTag } from '@/features/budget/limit-bar';
 import { cardChargeDate } from '@/features/finance/cards';
@@ -192,6 +194,7 @@ export default function TransactionFormScreen() {
         day_of_month: dayOf(date),
         starts_on: date,
       });
+      showToast({ message: `Conta fixa criada: ${formatBRL(values.amountCents)} todo dia ${dayOf(date)}.` });
     } else if (!editingId && values.repeat === 'installments') {
       // Parcelado: cria todas as parcelas de uma vez, uma por mês.
       const groupId = uuidV4();
@@ -210,8 +213,9 @@ export default function TransactionFormScreen() {
           installment_count: count,
         })),
       );
+      showToast({ message: `Parcelado em ${count}x registrado (${formatBRL(values.amountCents)} no total).` });
     } else {
-      await save.mutateAsync({
+      const saved = await save.mutateAsync({
         id: editingId,
         type: values.type,
         amount_cents: values.amountCents,
@@ -220,6 +224,25 @@ export default function TransactionFormScreen() {
         ...paymentFor(values.accountId),
         occurred_on: date,
       });
+      const isExpense = values.type === 'expense';
+      showToast(
+        editingId
+          ? { message: 'Lançamento atualizado.' }
+          : {
+              message: `${isExpense ? 'Gasto' : 'Entrada'} de ${formatBRL(values.amountCents)} ${isExpense ? 'registrado' : 'registrada'}.`,
+              action: {
+                label: 'Desfazer',
+                onPress: async () => {
+                  try {
+                    await undoCreatedTransaction(saved.id);
+                    showToast({ message: 'Pronto, desfeito.' });
+                  } catch {
+                    showToast({ message: 'Não deu para desfazer. Apague pelo Extrato.' });
+                  }
+                },
+              },
+            },
+      );
     }
     close();
   });
@@ -512,7 +535,14 @@ export default function TransactionFormScreen() {
                     label="Apagar lançamento"
                     variant="danger"
                     loading={remove.isPending}
-                    onPress={() => confirmDelete(() => remove.mutate(editingId, { onSuccess: close }))}
+                    onPress={() => confirmDelete(() =>
+                        remove.mutate(editingId, {
+                          onSuccess: () => {
+                            showToast({ message: 'Lançamento apagado.' });
+                            close();
+                          },
+                        }),
+                      )}
                   />
                 )}
                 {loaded?.installment_group_id && (
@@ -522,7 +552,13 @@ export default function TransactionFormScreen() {
                     loading={removeGroup.isPending}
                     onPress={() =>
                       confirmDelete(
-                        () => removeGroup.mutate(loaded.installment_group_id!, { onSuccess: close }),
+                        () =>
+                          removeGroup.mutate(loaded.installment_group_id!, {
+                            onSuccess: () => {
+                              showToast({ message: 'Parcelas apagadas.' });
+                              close();
+                            },
+                          }),
                         `Todas as ${loaded.installment_count} parcelas desta compra serão apagadas de vez.`,
                       )
                     }
