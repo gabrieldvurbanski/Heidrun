@@ -43,19 +43,11 @@ type CategoryDonutProps = {
 };
 
 /**
- * "Para onde foi": rosca por categoria + legenda com valores.
+ * "Para onde foi" da tela inicial: a rosca com a escolha Mês/Ano.
  * As cores vêm de summaries.ts: quem aparece no Mês e no Ano mantém a mesma cor.
- * Toque numa categoria (na legenda ou no anel) para destacá-la.
  */
 export function CategoryDonut({ monthSlices, yearSlices }: CategoryDonutProps) {
-  const { chart } = useTheme();
   const [period, setPeriod] = useState<Period>('month');
-  const [selectedKey, setSelectedKey] = useState<string | null>(null);
-
-  const arcs = buildArcs(period === 'month' ? monthSlices : yearSlices, chart);
-  const total = arcs.reduce((sum, arc) => sum + arc.amountCents, 0);
-  const focus = arcs.find((arc) => arc.key === selectedKey) ?? null;
-  const toggle = (key: string) => setSelectedKey((current) => (current === key ? null : key));
 
   return (
     <View>
@@ -68,92 +60,115 @@ export function CategoryDonut({ monthSlices, yearSlices }: CategoryDonutProps) {
               { value: 'year', label: 'Ano' },
             ]}
             value={period}
-            onChange={(value) => {
-              setPeriod(value);
-              setSelectedKey(null);
-            }}
+            onChange={setPeriod}
           />
         }
       />
-      <Glass className="gap-5 p-5">
-        {arcs.length === 0 ? (
-          <AppText tone="muted" className="py-6 text-center">
-            {period === 'month' ? 'Nenhum gasto registrado neste mês ainda.' : 'Nenhum gasto registrado neste ano ainda.'}
-          </AppText>
-        ) : (
-          <>
-            <View className="items-center justify-center">
-              <Svg width={SIZE} height={SIZE}>
-                <Circle cx={SIZE / 2} cy={SIZE / 2} r={RADIUS} stroke="rgba(255,255,255,0.06)" strokeWidth={STROKE} fill="none" />
-                {/* Gira -90° para a primeira fatia começar no topo */}
-                <G transform={`rotate(-90 ${SIZE / 2} ${SIZE / 2})`}>
-                  {arcs.map((arc) => (
-                    <Circle
-                      key={arc.key}
-                      cx={SIZE / 2}
-                      cy={SIZE / 2}
-                      r={RADIUS}
-                      fill="none"
-                      stroke={arc.color}
-                      strokeWidth={selectedKey === arc.key ? STROKE + 4 : STROKE}
-                      strokeDasharray={`${arc.length} ${CIRCUMFERENCE - arc.length}`}
-                      strokeDashoffset={-arc.start}
-                      opacity={selectedKey === null || selectedKey === arc.key ? 1 : 0.25}
-                      onPress={() => toggle(arc.key)}
-                    />
-                  ))}
-                </G>
-              </Svg>
-
-              {/* Texto no centro da rosca */}
-              <View pointerEvents="none" className="absolute items-center px-8">
-                <AppText variant="caption" tone="muted" numberOfLines={1}>
-                  {focus ? focus.name : period === 'month' ? 'Gasto no mês' : 'Gasto no ano'}
-                </AppText>
-                <AppText variant="amount" numberOfLines={1}>
-                  {formatBRL(focus ? focus.amountCents : total)}
-                </AppText>
-                {focus && (
-                  <AppText variant="caption" tone="muted">
-                    {formatPercent(focus.ratio)} do total
-                  </AppText>
-                )}
-              </View>
-            </View>
-
-            {/* Legenda = tabela: nome, % e valor. A cor só acompanha, nunca é a única pista. */}
-            <View className="gap-1">
-              {arcs.map((arc) => {
-                const isSelected = selectedKey === arc.key;
-                return (
-                  <Pressable
-                    key={arc.key}
-                    onPress={() => toggle(arc.key)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${arc.name}: ${formatBRL(arc.amountCents)}, ${formatPercent(arc.ratio)} do total`}
-                    accessibilityState={{ selected: isSelected }}
-                    style={isSelected ? { backgroundColor: 'rgba(255,255,255,0.07)' } : undefined}
-                    className={cn(
-                      'min-h-[44px] flex-row items-center gap-3 rounded-xl px-2',
-                      selectedKey !== null && !isSelected && 'opacity-50',
-                    )}>
-                    <View className="h-3 w-3 rounded-full" style={{ backgroundColor: arc.color }} />
-                    <AppText variant="label" className="flex-1">
-                      {arc.name}
-                    </AppText>
-                    <AppText variant="caption" tone="muted" className="w-10 text-right">
-                      {formatPercent(arc.ratio)}
-                    </AppText>
-                    <AppText variant="label" className="min-w-[96px] text-right tabular-nums">
-                      {formatBRL(arc.amountCents)}
-                    </AppText>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </>
-        )}
-      </Glass>
+      {/* key: ao trocar de período, a seleção de categoria recomeça */}
+      <CategoryRing
+        key={period}
+        slices={period === 'month' ? monthSlices : yearSlices}
+        totalLabel={period === 'month' ? 'Gasto no mês' : 'Gasto no ano'}
+        emptyText={period === 'month' ? 'Nenhum gasto registrado neste mês ainda.' : 'Nenhum gasto registrado neste ano ainda.'}
+      />
     </View>
+  );
+}
+
+type CategoryRingProps = { slices: CategorySlice[]; totalLabel: string; emptyText: string };
+
+/**
+ * Rosca por categoria + legenda com valores (usada na tela inicial e nos Relatórios).
+ * Toque numa categoria (na legenda ou no anel) para destacá-la.
+ */
+export function CategoryRing({ slices, totalLabel, emptyText }: CategoryRingProps) {
+  const { chart } = useTheme();
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+
+  const arcs = buildArcs(slices, chart);
+  const total = arcs.reduce((sum, arc) => sum + arc.amountCents, 0);
+  const focus = arcs.find((arc) => arc.key === selectedKey) ?? null;
+  const toggle = (key: string) => setSelectedKey((current) => (current === key ? null : key));
+
+  return (
+    <Glass className="gap-5 p-5">
+      {arcs.length === 0 ? (
+        <AppText tone="muted" className="py-6 text-center">
+          {emptyText}
+        </AppText>
+      ) : (
+        <>
+          <View className="items-center justify-center">
+            <Svg width={SIZE} height={SIZE}>
+              <Circle cx={SIZE / 2} cy={SIZE / 2} r={RADIUS} stroke="rgba(255,255,255,0.06)" strokeWidth={STROKE} fill="none" />
+              {/* Gira -90° para a primeira fatia começar no topo */}
+              <G transform={`rotate(-90 ${SIZE / 2} ${SIZE / 2})`}>
+                {arcs.map((arc) => (
+                  <Circle
+                    key={arc.key}
+                    cx={SIZE / 2}
+                    cy={SIZE / 2}
+                    r={RADIUS}
+                    fill="none"
+                    stroke={arc.color}
+                    strokeWidth={selectedKey === arc.key ? STROKE + 4 : STROKE}
+                    strokeDasharray={`${arc.length} ${CIRCUMFERENCE - arc.length}`}
+                    strokeDashoffset={-arc.start}
+                    opacity={selectedKey === null || selectedKey === arc.key ? 1 : 0.25}
+                    onPress={() => toggle(arc.key)}
+                  />
+                ))}
+              </G>
+            </Svg>
+
+            {/* Texto no centro da rosca */}
+            <View pointerEvents="none" className="absolute items-center px-8">
+              <AppText variant="caption" tone="muted" numberOfLines={1}>
+                {focus ? focus.name : totalLabel}
+              </AppText>
+              <AppText variant="amount" numberOfLines={1}>
+                {formatBRL(focus ? focus.amountCents : total)}
+              </AppText>
+              {focus && (
+                <AppText variant="caption" tone="muted">
+                  {formatPercent(focus.ratio)} do total
+                </AppText>
+              )}
+            </View>
+          </View>
+
+          {/* Legenda = tabela: nome, % e valor. A cor só acompanha, nunca é a única pista. */}
+          <View className="gap-1">
+            {arcs.map((arc) => {
+              const isSelected = selectedKey === arc.key;
+              return (
+                <Pressable
+                  key={arc.key}
+                  onPress={() => toggle(arc.key)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${arc.name}: ${formatBRL(arc.amountCents)}, ${formatPercent(arc.ratio)} do total`}
+                  accessibilityState={{ selected: isSelected }}
+                  style={isSelected ? { backgroundColor: 'rgba(255,255,255,0.07)' } : undefined}
+                  className={cn(
+                    'min-h-[44px] flex-row items-center gap-3 rounded-xl px-2',
+                    selectedKey !== null && !isSelected && 'opacity-50',
+                  )}>
+                  <View className="h-3 w-3 rounded-full" style={{ backgroundColor: arc.color }} />
+                  <AppText variant="label" className="flex-1">
+                    {arc.name}
+                  </AppText>
+                  <AppText variant="caption" tone="muted" className="w-10 text-right">
+                    {formatPercent(arc.ratio)}
+                  </AppText>
+                  <AppText variant="label" className="min-w-[96px] text-right tabular-nums">
+                    {formatBRL(arc.amountCents)}
+                  </AppText>
+                </Pressable>
+              );
+            })}
+          </View>
+        </>
+      )}
+    </Glass>
   );
 }

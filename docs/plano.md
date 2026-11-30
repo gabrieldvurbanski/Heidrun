@@ -2,7 +2,7 @@
 
 **Contexto:** projeto pessoal · **uso principal no celular** · web + mobile · dados na nuvem com login · dicas por regras agora, IA depois.
 
-**Status:** ✅ Fase 0 (setup + visual) · ✅ Fase 1 (login, lançamentos, extrato, orçamento) · ✅ Perfil · ✅ Contas fixas e parcelas · ✅ Fase 4 (dicas por regras, com base no perfil) · ✅ Cartões de crédito (fatura) e recebimentos · ✅ Investimentos (caixinhas e aplicações; guardar não conta no orçamento) · ✅ Dicas ligadas a tudo, com 5 etapas, "por quê" e fontes (docs/pesquisa-dicas.md) · ✅ Heidi, a cabrinha das finanças (IA com Claude Haiku 5.5): chat e análise do mês, só com números resumidos, com autorização e limite diário. · ✅ Heidi propõe ações (registrar gasto/entrada, criar caixinha, guardar, ajustar orçamento) e você confirma · ✅ Heidi animada: entra trotando no chat e atravessa a tela nas comemorações (meta de caixinha batida, mês fechado no azul).
+**Status:** ✅ Fase 0 (setup + visual) · ✅ Fase 1 (login, lançamentos, extrato, orçamento) · ✅ Fase 2 (relatórios: entradas × saídas por mês, para onde foi, maiores gastos, filtros por período e conta/cartão, exportação CSV) · ✅ Perfil · ✅ Contas fixas e parcelas · ✅ Fase 4 (dicas por regras, com base no perfil) · ✅ Cartões de crédito (fatura) e recebimentos · ✅ Investimentos (caixinhas e aplicações; guardar não conta no orçamento) · ✅ Dicas ligadas a tudo, com 5 etapas, "por quê" e fontes (docs/pesquisa-dicas.md) · ✅ Heidi, a cabrinha das finanças (IA com Claude Haiku 5.5): chat e análise do mês, só com números resumidos, com autorização e limite diário. · ✅ Heidi propõe ações (registrar gasto/entrada, criar caixinha, guardar, ajustar orçamento) e você confirma · ✅ Heidi animada: entra trotando no chat e atravessa a tela nas comemorações (meta de caixinha batida, mês fechado no azul).
 
 ---
 
@@ -17,7 +17,7 @@
 | Segurança dos dados | **Row Level Security (RLS)** do Postgres | É uma regra no próprio banco: "cada usuário só lê e escreve as próprias linhas". Mesmo que o app tenha um bug, o banco não vaza dados. |
 | Busca e cache de dados | **TanStack Query** | Cuida de carregamento, cache e atualização automática. Evita muito código repetido. |
 | Formulários + validação | **React Hook Form + Zod** | O Zod valida no mesmo lugar o que entra (valor > 0, data válida, categoria existe). |
-| Gráficos | **react-native-svg** (rosca feita à mão) + **react-native-gifted-charts** na Fase 2 | A rosca de categorias é SVG puro (leve, sem dependência). A biblioteca de gráficos entra só quando precisarmos de barras e linhas. |
+| Gráficos | **react-native-svg** (rosca feita à mão) e barras feitas com Views | Sem biblioteca de gráficos: tudo leve e no visual do app. As barras de entradas × saídas usam azul e laranja (par testado para daltonismo), não verde e vermelho. |
 | Datas | **date-fns** (locale pt-BR) | É leve e formata datas como "29 de nov." sem dor de cabeça. |
 | Testes | **Jest** | Usado principalmente no **motor de dicas** e nos cálculos, que é onde um erro custa caro. |
 | IA (fase futura) | **Claude API** via **Supabase Edge Function** | A chave da API fica no servidor, nunca no app. |

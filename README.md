@@ -61,7 +61,7 @@ src/
     perfil.tsx      # "Vamos nos conhecer": perfil obrigatório no primeiro acesso
     novo-lancamento.tsx  # criar, editar e apagar lançamento
     transacoes.tsx  # extrato do mês (aberto pelos atalhos da tela inicial)
-    relatorios.tsx  # relatórios (em breve)
+    relatorios.tsx  # relatórios: período, conta/cartão, entradas × saídas, para onde foi, CSV
     orcamento.tsx   # orçamento mensal, com sugestão de 80% da renda
     investimento.tsx         # detalhe de uma caixinha/aplicação: saldo, meta e histórico
     investimento-editar.tsx  # criar/editar caixinha ou aplicação
@@ -79,6 +79,7 @@ src/
     insights/       # motor de dicas: 5 etapas, regras (orçamento, dívidas, patrimônio) com "por quê" e fonte
     dashboard/      # blocos da tela inicial
     ai/             # Heidi (IA): resumo enviado (testado), chamada da função, avatar, telas
+    reports/        # Relatórios: períodos, entradas × saídas por mês, CSV (testado)
     heidi/          # Heidi animada: poses, entrada no chat, comemorações (meta batida, mês no azul)
     investments/    # caixinhas e aplicações: cálculos (saldo, meta, rendimento) + testes
     cards/          # cartão holográfico (inclina com o dedo, foil "Fragmentos", vira com um toque)
