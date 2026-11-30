@@ -40,3 +40,27 @@ export function upcomingThisMonth(rules: Rule[], monthItems: Item[], todayISO: s
 
   return [...fromRules, ...scheduled].sort((a, b) => (a.date < b.date ? -1 : 1));
 }
+
+/**
+ * O que já está comprometido no PRÓXIMO mês: contas fixas que vão vencer lá
+ * + parcelas com data no próximo mês. Usado perto do fim do mês, para não haver surpresa.
+ */
+export function nextMonthCommitments(
+  rules: Rule[],
+  futureItems: Pick<Transaction, 'amount_cents' | 'occurred_on'>[],
+  todayISO: string,
+): number {
+  const start = monthStart(todayISO, 1);
+  const end = monthEnd(start);
+  const fromRules = rules
+    .filter((rule) => rule.type === 'expense')
+    .filter((rule) => {
+      const due = dayOfMonthIn(rule.day_of_month, start);
+      return due >= rule.starts_on && (!rule.ends_on || due <= rule.ends_on);
+    })
+    .reduce((sum, rule) => sum + rule.amount_cents, 0);
+  const fromItems = futureItems
+    .filter((item) => item.occurred_on >= start && item.occurred_on <= end)
+    .reduce((sum, item) => sum + item.amount_cents, 0);
+  return fromRules + fromItems;
+}

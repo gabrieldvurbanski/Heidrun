@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { nextDueThisMonth, upcomingThisMonth } from './commitments';
+import { nextDueThisMonth, nextMonthCommitments, upcomingThisMonth } from './commitments';
 import { splitInstallments } from './installments';
 
 describe('splitInstallments', () => {
@@ -41,5 +41,22 @@ describe('comprometido do mês', () => {
       ['Aluguel', 165000, 'fixed'],
       ['Notebook (2/10)', 45900, 'installment'],
     ]);
+  });
+});
+
+
+describe('comprometido no próximo mês', () => {
+  const aluguel = { id: 'r', type: 'expense' as const, amount_cents: 165000, description: 'Aluguel', day_of_month: 5, starts_on: '2026-01-01', ends_on: null, generated_through: '2026-11-30' };
+  it('soma contas fixas de dezembro e parcelas de dezembro (não as de janeiro)', () => {
+    const future = [
+      { amount_cents: 33333, occurred_on: '2026-12-30' },
+      { amount_cents: 33333, occurred_on: '2027-01-30' },
+    ];
+    expect(nextMonthCommitments([aluguel], future, '2026-11-30')).toBe(165000 + 33333);
+  });
+  it('ignora contas fixas que já pararam ou entradas', () => {
+    const parada = { ...aluguel, ends_on: '2026-11-30' };
+    const salario = { ...aluguel, type: 'income' as const };
+    expect(nextMonthCommitments([parada, salario], [], '2026-11-30')).toBe(0);
   });
 });

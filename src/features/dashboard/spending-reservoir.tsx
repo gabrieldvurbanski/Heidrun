@@ -15,7 +15,7 @@ import { router } from 'expo-router';
 import { AppText } from '@/components/ui/app-text';
 import { Glass } from '@/components/ui/glass';
 import { PrimaryButton } from '@/components/ui/primary-button';
-import { daysLeftInMonth } from '@/lib/dates';
+import { daysLeftInMonth, formatMonthName, monthStart } from '@/lib/dates';
 import { formatBRL, splitBRL } from '@/lib/money';
 
 /** Texto secundário DENTRO do reservatório: creme (do tom do líquido), não cinza. */
@@ -41,6 +41,8 @@ type SpendingReservoirProps = {
   spentCents: number;
   /** O que ainda vai vencer neste mês (contas fixas e parcelas). */
   committedCents: number;
+  /** Já comprometido no mês seguinte (mostrado só na última semana do mês). */
+  nextMonthCents: number;
   budgetCents: number;
   todayISO: string;
 };
@@ -49,12 +51,14 @@ type SpendingReservoirProps = {
  * O cartão principal: um reservatório de vidro com "mel" dentro.
  * O nível do líquido é quanto do orçamento AINDA resta para gastar no mês.
  */
-export function SpendingReservoir({ spentCents, committedCents, budgetCents, todayISO }: SpendingReservoirProps) {
+export function SpendingReservoir({ spentCents, committedCents, nextMonthCents, budgetCents, todayISO }: SpendingReservoirProps) {
   // O que sobra de verdade: orçamento - já gasto - o que ainda vai vencer.
   const remainingCents = budgetCents - spentCents - committedCents;
   const isOver = remainingCents < 0;
   const remainingRatio = budgetCents > 0 ? Math.min(Math.max(remainingCents / budgetCents, 0), 1) : 0;
   const daysLeft = daysLeftInMonth(todayISO);
+  const showNextMonth = daysLeft <= 7 && nextMonthCents > 0;
+  const nextMonthName = formatMonthName(monthStart(todayISO, 1)).toLowerCase();
   const perDayCents = isOver ? 0 : Math.floor(remainingCents / daysLeft);
   const headline = splitBRL(Math.abs(remainingCents));
 
@@ -167,6 +171,16 @@ export function SpendingReservoir({ spentCents, committedCents, budgetCents, tod
               <AppText variant="amount">{formatBRL(committedCents)}</AppText>
             </View>
           </View>
+          {showNextMonth && (
+            <View className="-mt-2 flex-row items-center justify-between rounded-2xl bg-black/25 px-4 py-2.5">
+              <AppText variant="caption" style={{ color: CREAM }}>
+                Já comprometido em {nextMonthName}
+              </AppText>
+              <AppText variant="label" className="font-sans-semibold text-ink">
+                {formatBRL(nextMonthCents)}
+              </AppText>
+            </View>
+          )}
         </View>
       </View>
     </Glass>

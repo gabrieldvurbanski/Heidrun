@@ -12,8 +12,8 @@ import { QuickActions } from '@/features/dashboard/quick-actions';
 import { RecentTransactions } from '@/features/dashboard/recent-transactions';
 import { SpendingHistory } from '@/features/dashboard/spending-history';
 import { NoBudgetReservoir, SpendingReservoir } from '@/features/dashboard/spending-reservoir';
-import { friendlyError, useCategories, useRecurringRules, useSettings, useTransactionsBetween } from '@/features/finance/api';
-import { upcomingThisMonth } from '@/features/finance/commitments';
+import { friendlyError, useCategories, useFutureInstallments, useRecurringRules, useSettings, useTransactionsBetween } from '@/features/finance/api';
+import { nextMonthCommitments, upcomingThisMonth } from '@/features/finance/commitments';
 import { categorySlices, inRange, spendingHistory, totals } from '@/features/finance/summaries';
 import { InsightCard } from '@/features/insights/insight-card';
 import { dashboardRange, useInsights } from '@/features/insights/use-insights';
@@ -34,6 +34,7 @@ export default function DashboardScreen() {
   const categories = useCategories();
   const settings = useSettings();
   const rules = useRecurringRules();
+  const futureInstallments = useFutureInstallments(to);
   const { insights } = useInsights();
 
   const monthLabel = formatMonthName(today);
@@ -66,6 +67,7 @@ export default function DashboardScreen() {
   // "Já gastou" = até hoje. O que tem data mais para frente no mês (parcelas, agendados) é "a vencer".
   const { expenseCents } = totals(monthItems.filter((item) => item.occurred_on <= today));
   const committedCents = upcomingThisMonth(rules.data, monthItems, today).reduce((sum, item) => sum + item.amountCents, 0);
+  const nextMonthCents = nextMonthCommitments(rules.data, futureInstallments.data ?? [], today);
   const topInsight = insights[0];
   const budgetCents = settings.data?.monthly_budget_cents ?? null;
 
@@ -83,7 +85,13 @@ export default function DashboardScreen() {
       <DashboardHeader monthLabel={monthLabel} name={name} />
       {birthDate && isBirthday(birthDate, today) && <BirthdayCard name={name ?? 'você'} age={ageOn(birthDate, today)} />}
       {budgetCents ? (
-        <SpendingReservoir spentCents={expenseCents} committedCents={committedCents} budgetCents={budgetCents} todayISO={today} />
+        <SpendingReservoir
+          spentCents={expenseCents}
+          committedCents={committedCents}
+          nextMonthCents={nextMonthCents}
+          budgetCents={budgetCents}
+          todayISO={today}
+        />
       ) : (
         <NoBudgetReservoir spentCents={expenseCents} />
       )}
