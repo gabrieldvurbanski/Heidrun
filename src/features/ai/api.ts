@@ -8,14 +8,27 @@ import { FunctionsHttpError } from '@supabase/supabase-js';
 import { queryKeys, unwrap } from '@/features/finance/api';
 import { todayISO } from '@/lib/dates';
 import { supabase } from '@/lib/supabase';
+import type { RawAction } from './actions';
 import type { AiSummary } from './summary';
 
 /** Mesmo limite da função (só para mostrar "restam N perguntas"; quem garante é o servidor). */
 export const AI_DAILY_LIMIT = 20;
 
+/**
+ * Versão da autorização (a mesma da função "dicas-ia"). Quando muda o que vai para a IA,
+ * quem autorizou antes desta data vê a tela de autorização de novo.
+ * 2026-11-30: passam a ir os nomes das categorias, contas e cartões (para a Heidi propor ações).
+ */
+export const AI_CONSENT_VERSION = '2026-11-30T18:00:00Z';
+
+/** A autorização vale para o que o app envia hoje? */
+export function hasCurrentConsent(consentAt: string | null | undefined): boolean {
+  return Boolean(consentAt) && new Date(consentAt!) >= new Date(AI_CONSENT_VERSION);
+}
+
 export type ChatMessage = { role: 'user' | 'assistant'; content: string };
 type AskBody = { mode: 'chat'; summary: AiSummary; messages: ChatMessage[] } | { mode: 'analise'; summary: AiSummary };
-export type AskResult = { reply: string; remaining: number };
+export type AskResult = { reply: string; remaining: number; actions?: RawAction[] };
 
 /** Erro com a mensagem amigável que a função devolveu (ex.: limite do dia). */
 export class AssistantError extends Error {

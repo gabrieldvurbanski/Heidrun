@@ -12,20 +12,26 @@ import { Glass } from '@/components/ui/glass';
 import { IconButton } from '@/components/ui/icon-button';
 import { PrimaryButton } from '@/components/ui/primary-button';
 import { useSession } from '@/features/auth/session-provider';
+import { ActionCard } from '@/features/ai/action-card';
+import { historyNote, resolveAction, type ActionContext, type ActionStatus, type RawAction, type ResolvedAction } from '@/features/ai/actions';
 import { AiText } from '@/features/ai/ai-text';
 import {
   AI_DAILY_LIMIT,
   AssistantError,
+  hasCurrentConsent,
   useAiUsageToday,
   useAskAssistant,
   useSetAiConsent,
   type ChatMessage,
 } from '@/features/ai/api';
+import { useRunHeidiAction } from '@/features/ai/run-action';
 import { ConsentCard } from '@/features/ai/consent-card';
 import { HeidiAvatar } from '@/features/ai/heidi-avatar';
 import { buildAiSummary } from '@/features/ai/summary';
 import { HeidiIntro } from '@/features/heidi/heidi-intro';
-import { friendlyError, useSettings } from '@/features/finance/api';
+import { friendlyError, useAccounts, useCategories, useCreditCards, useSettings } from '@/features/finance/api';
+import { useInvestmentMovements, useInvestments } from '@/features/investments/api';
+import { balancesById } from '@/features/investments/summary';
 import { useInsights } from '@/features/insights/use-insights';
 import { formatMonthName, todayISO } from '@/lib/dates';
 import { glass } from '@/theme/palette';
@@ -36,14 +42,26 @@ const SUGGESTIONS = [
   'Onde dá para cortar gastos?',
   'Quanto guardar por mês para a reserva?',
   'Vale mais quitar o cartão ou guardar dinheiro?',
+  'Gastei R$ 30 no almoço hoje',
 ];
 const CREAM = '#E6DABD';
 
 type StoredAnalysis = { text: string; createdAt: string };
 
-/** Só as últimas mensagens vão para a IA (começando por uma pergunta), para a conversa não crescer sem fim. */
-function recentHistory(messages: ChatMessage[]): ChatMessage[] {
-  const recent = messages.slice(-19);
+/** Uma proposta da Heidi na tela: o pedido original, a conferência do app e em que pé está. */
+type UiAction = { raw: RawAction; resolved: ResolvedAction; status: ActionStatus; error?: string | null };
+type UiMessage = ChatMessage & { actions?: UiAction[] };
+
+/**
+ * Só as últimas mensagens vão para a IA (começando por uma pergunta), para a conversa não crescer sem fim.
+ * Nas respostas com propostas, vai junto uma linha dizendo o que a pessoa fez com cada uma.
+ */
+function recentHistory(messages: UiMessage[]): ChatMessage[] {
+  const plain = messages.map(({ role, content, actions }) => ({
+    role,
+    content: actions?.length ? [content, ...actions.map((a) => historyNote(a.resolved, a.status))].join('\n') : content,
+  }));
+  const recent = plain.slice(-19);
   return recent[0]?.role === 'user' ? recent : recent.slice(1);
 }
 
@@ -63,9 +81,15 @@ export default function HeidiScreen() {
   const consent = useSetAiConsent();
   const ask = useAskAssistant();
   const analysisAsk = useAskAssistant();
+  const categories = useCategories();
+  const accounts = useAccounts();
+  const cards = useCreditCards();
+  const investments = useInvestments();
+  const movements = useInvestmentMovements();
+  const runAction = useRunHeidiAction();
 
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [messages, setMessages] = useState<UiMessage[]>([]);
   const [draft, setDraft] = useState('');
   const [chatError, setChatError] = useState<string | null>(null);
   const [remaining, setRemaining] = useState<number | null>(null);
@@ -84,15 +108,56 @@ export default function HeidiScreen() {
       .catch(() => setAnalysis(null));
   }, [analysisKey]);
 
-  const summary = input && plan ? buildAiSummary(input, plan) : null;
-  const hasConsent = Boolean(settings.data?.ai_consent_at);
+  // Nomes que a Heidi pode usar nas propostas (a pessoa autoriza o envio na tela de autorização).
+  const actionNames =
+    categories.data && accounts.data && cards.data
+      ? { categories: categories.data, accounts: accounts.data, cards: cards.data }
+      : undefined;
+  const summary = input && plan ? buildAiSummary(input, plan, actionNames) : null;
+  const consentAt = settings.data?.ai_consent_at;
+  const hasConsent = hasCurrentConsent(consentAt);
+
+  /** Os dados reais com que cada proposta é conferida (no momento em que chega e de novo ao confirmar). */
+  const actionContext = (): ActionContext => ({
+    today: todayISO(),
+    categories: categories.data ?? [],
+    accounts: accounts.data ?? [],
+    cards: cards.data ?? [],
+    investments: (investments.data ?? []).filter((inv) => !inv.archived_at),
+    balances: balancesById(movements.data ?? []),
+    budgetCents: settings.data?.monthly_budget_cents ?? null,
+  });
+
+  const updateAction = (messageIndex: number, actionIndex: number, change: Partial<UiAction>) =>
+    setMessages((current) =>
+      current.map((message, i) =>
+        i === messageIndex && message.actions
+          ? { ...message, actions: message.actions.map((a, j) => (j === actionIndex ? { ...a, ...change } : a)) }
+          : message,
+      ),
+    );
+
+  const confirmAction = async (messageIndex: number, actionIndex: number) => {
+    const action = messages[messageIndex]?.actions?.[actionIndex];
+    if (!action || !userId || action.status === 'running' || action.status === 'done') return;
+    // Confere de novo com os dados de agora (algo pode ter mudado desde a proposta).
+    const fresh = resolveAction(action.raw, actionContext());
+    if (!fresh.ok) return updateAction(messageIndex, actionIndex, { resolved: fresh, status: 'invalid', error: null });
+    updateAction(messageIndex, actionIndex, { resolved: fresh, status: 'running', error: null });
+    try {
+      await runAction(fresh.plan, userId);
+      updateAction(messageIndex, actionIndex, { status: 'done' });
+    } catch (err) {
+      updateAction(messageIndex, actionIndex, { status: 'failed', error: friendlyError(err) });
+    }
+  };
   const left = remaining ?? (usage.data !== undefined ? Math.max(AI_DAILY_LIMIT - usage.data, 0) : null);
   const busy = ask.isPending || analysisAsk.isPending;
 
   const send = (text: string) => {
     const question = text.trim();
     if (!question || !summary || busy) return;
-    const next: ChatMessage[] = [...messages, { role: 'user', content: question }];
+    const next: UiMessage[] = [...messages, { role: 'user', content: question }];
     setMessages(next);
     setDraft('');
     setChatError(null);
@@ -100,7 +165,12 @@ export default function HeidiScreen() {
       { mode: 'chat', summary, messages: recentHistory(next) },
       {
         onSuccess: (result) => {
-          setMessages([...next, { role: 'assistant', content: result.reply }]);
+          const context = actionContext();
+          const actions = (result.actions ?? []).map((raw): UiAction => {
+            const resolved = resolveAction(raw, context);
+            return { raw, resolved, status: resolved.ok ? 'pending' : 'invalid' };
+          });
+          setMessages([...next, { role: 'assistant', content: result.reply, actions }]);
           setRemaining(result.remaining);
           setReplies((count) => count + 1);
         },
@@ -130,7 +200,7 @@ export default function HeidiScreen() {
     );
   };
 
-  const loading = settings.isPending || !isReady;
+  const loading = settings.isPending || !isReady || categories.isPending || accounts.isPending || cards.isPending;
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1">
@@ -162,6 +232,7 @@ export default function HeidiScreen() {
             <LoadingState />
           ) : !hasConsent ? (
             <ConsentCard
+              updated={Boolean(consentAt)}
               summary={summary}
               loading={consent.isPending}
               onAccept={() => userId && consent.mutate({ userId, allowed: true })}
@@ -233,14 +304,27 @@ export default function HeidiScreen() {
                       <AppText>{message.content}</AppText>
                     </View>
                   ) : (
-                    <View key={index} className="max-w-[94%] flex-row items-end gap-2 self-start">
-                      <HeidiAvatar size={28} />
-                      <Glass radius={24} className="flex-1 gap-1 rounded-bl-md px-4 py-3">
-                        <AppText variant="caption" tone="primary" className="font-sans-semibold">
-                          Heidi
-                        </AppText>
-                        <AiText text={message.content} />
-                      </Glass>
+                    <View key={index} className="gap-2">
+                      <View className="max-w-[94%] flex-row items-end gap-2 self-start">
+                        <HeidiAvatar size={28} />
+                        <Glass radius={24} className="flex-1 gap-1 rounded-bl-md px-4 py-3">
+                          <AppText variant="caption" tone="primary" className="font-sans-semibold">
+                            Heidi
+                          </AppText>
+                          <AiText text={message.content} />
+                        </Glass>
+                      </View>
+                      {message.actions?.map((action, actionIndex) => (
+                        <View key={action.raw.id} className="ml-9">
+                          <ActionCard
+                            action={action.resolved}
+                            status={action.status}
+                            error={action.error}
+                            onConfirm={() => confirmAction(index, actionIndex)}
+                            onCancel={() => updateAction(index, actionIndex, { status: 'cancelled', error: null })}
+                          />
+                        </View>
+                      ))}
                     </View>
                   ),
                 )}

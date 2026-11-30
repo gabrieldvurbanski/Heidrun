@@ -6,10 +6,14 @@
  *
  * Recebe do app: { mode: 'chat' | 'analise', summary: {...números...}, messages?: [...] }
  * Antes de chamar a IA, confere: login, autorização da pessoa e limite de perguntas do dia.
- * Devolve: { reply, remaining } ou { error, message }.
+ * Devolve: { reply, remaining, actions } ou { error, message }.
  *
- * Para publicar: Supabase > Edge Functions > Deploy a new function > Via editor,
- * nome "dicas-ia", cole este arquivo inteiro e clique em Deploy.
+ * AÇÕES: no chat, a Heidi pode PROPOR ações (registrar lançamento, criar caixinha, guardar, ajustar
+ * orçamento). Esta função NUNCA executa nada: só devolve a proposta. Quem salva é o app, com o login
+ * da pessoa, depois que ela toca em "Confirmar".
+ *
+ * Para publicar (no cmd, na pasta do projeto):
+ *   npx supabase functions deploy dicas-ia --no-verify-jwt --use-api
  */
 import Anthropic from 'npm:@anthropic-ai/sdk@1.14.0';
 import { createClient } from 'npm:@supabase/supabase-js@2.119.2';
@@ -20,6 +24,13 @@ const DAILY_LIMIT = Number(Deno.env.get('AI_DAILY_LIMIT') ?? 20);
 const MAX_SUMMARY_CHARS = 15_000;
 const MAX_MESSAGE_CHARS = 1_500;
 const MAX_MESSAGES = 20;
+const MAX_ACTIONS = 3;
+/**
+ * Versão da autorização: quando muda o que vai para a IA, quem autorizou antes disso precisa
+ * autorizar de novo. (O app usa a mesma data, em src/features/ai/api.ts.)
+ * 2026-11-30: passam a ir os nomes das categorias, contas e cartões (para a Heidi propor ações).
+ */
+const CONSENT_VERSION = '2026-11-30T18:00:00Z';
 
 const SYSTEM_PROMPT = `Você é a Heidi, a cabrinha das finanças do Heidrun, um app de finanças pessoais usado por uma família brasileira. Quem conversa com você é uma pessoa comum, iniciante em finanças.
 
@@ -63,6 +74,15 @@ LIMITES (obrigatórios)
 - Se a pessoa estiver muito endividada, diga que dá para renegociar direto com o banco e que Procon e Defensoria Pública ajudam de graça.
 - Se a pergunta não for sobre dinheiro ou sobre o app, responda em uma frase que você só ajuda com finanças.
 
+AÇÕES (você pode PROPOR, a pessoa confirma)
+Você tem 4 ferramentas: registrar_lancamento, criar_caixinha, guardar_na_caixinha e ajustar_orcamento. Elas NÃO executam nada: cada uma vira um cartão no app com o botão "Confirmar", e só a pessoa salva.
+- Use uma ferramenta só quando a pessoa pedir para registrar, criar, guardar ou mudar algo (ex.: "gastei 45 no mercado", "quero juntar 5 mil pra viagem", "guarda 200 na reserva", "muda meu orçamento para 3 mil"). Para dúvidas e conselhos, só responda.
+- Nunca invente valor. Se faltar o valor, pergunte antes de propor. Sem data dita, use "hoje" dos dados; "ontem" e afins contam a partir dele. Nada de datas no futuro.
+- Categoria, conta, cartão e caixinha: use EXATAMENTE um dos nomes em "nomes_para_acoes". Escolha a categoria mais próxima do que a pessoa disse. Se a caixinha pedida não existir, diga isso e ofereça criar.
+- Se a pessoa citar várias coisas de uma vez, proponha uma ação para cada (no máximo 3).
+- Junto com a proposta, escreva uma frase curta (ex.: "Montei o registro: confere e confirma aqui embaixo."). Nunca diga que já salvou: quem salva é a pessoa.
+- Nas mensagens anteriores, linhas entre colchetes como "[Ação proposta: ... | confirmada]" são registros do app sobre o que aconteceu com as suas propostas.
+
 O APP (para sugerir onde fazer as coisas)
 Botão + amarelo (registrar gasto ou entrada), Investir (caixinhas e aplicações: guardar, resgatar, atualizar valor), Dicas, Ajustes (perfil), e os atalhos da tela inicial: Extrato, Orçamento, Relatórios, Cartões, Recebimentos, Contas fixas.
 
@@ -93,6 +113,80 @@ function fail(status: number, error: string, message: string) {
 }
 
 type ChatMessage = { role: 'user' | 'assistant'; content: string };
+export type ProposedAction = { id: string; name: string; input: unknown };
+
+const nullable = (schema: Record<string, unknown>) => ({ anyOf: [schema, { type: 'null' }] });
+
+/**
+ * As ações que a Heidi pode PROPOR (o app pede confirmação e executa; aqui nada é executado).
+ * strict: a IA sempre devolve os campos no formato exato do esquema.
+ */
+export const ACTION_TOOLS: Anthropic.Tool[] = [
+  {
+    name: 'registrar_lancamento',
+    description:
+      'Propõe registrar UM gasto ou UMA entrada de dinheiro que a pessoa contou (ex.: "gastei 45 no mercado ontem", "recebi 300 de freela"). A pessoa confere e confirma no app.',
+    strict: true,
+    input_schema: {
+      type: 'object',
+      properties: {
+        tipo: { type: 'string', enum: ['gasto', 'entrada'] },
+        valor: { type: 'number', description: 'Valor em reais, maior que zero (ex.: 45.9).' },
+        data: { type: 'string', format: 'date', description: 'Dia em que aconteceu (AAAA-MM-DD). Sem data dita, use "hoje" dos dados.' },
+        categoria: { type: 'string', description: 'Exatamente um nome de nomes_para_acoes.categorias_de_gasto ou categorias_de_entrada.' },
+        descricao: nullable({ type: 'string', description: 'Descrição curta (até 40 letras), ex.: "Padaria".' }),
+        pagar_com: nullable({
+          type: 'string',
+          description: 'Exatamente um nome de nomes_para_acoes.contas ou .cartoes (cartão só para gasto). null = conta principal.',
+        }),
+      },
+      required: ['tipo', 'valor', 'data', 'categoria', 'descricao', 'pagar_com'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'criar_caixinha',
+    description: 'Propõe criar uma caixinha para juntar dinheiro para um objetivo (ex.: "quero juntar 5 mil pra viagem até julho").',
+    strict: true,
+    input_schema: {
+      type: 'object',
+      properties: {
+        nome: { type: 'string', description: 'Nome curto do objetivo (até 40 letras), ex.: "Viagem".' },
+        meta: nullable({ type: 'number', description: 'Quanto quer juntar, em reais. null se a pessoa não disse.' }),
+        prazo: nullable({ type: 'string', format: 'date', description: 'Até quando (AAAA-MM-DD). null se a pessoa não disse.' }),
+        valor_inicial: nullable({ type: 'number', description: 'Quanto já tem guardado para isso, em reais. null se nada.' }),
+      },
+      required: ['nome', 'meta', 'prazo', 'valor_inicial'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'guardar_na_caixinha',
+    description: 'Propõe guardar dinheiro numa caixinha ou aplicação que JÁ existe (ex.: "guarda 200 na reserva").',
+    strict: true,
+    input_schema: {
+      type: 'object',
+      properties: {
+        caixinha: { type: 'string', description: 'Exatamente um nome de nomes_para_acoes.caixinhas.' },
+        valor: { type: 'number', description: 'Valor em reais, maior que zero.' },
+      },
+      required: ['caixinha', 'valor'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'ajustar_orcamento',
+    description: 'Propõe mudar o orçamento mensal (o teto de gastos do mês) para um novo valor.',
+    strict: true,
+    input_schema: {
+      type: 'object',
+      properties: { valor: { type: 'number', description: 'Novo orçamento do mês, em reais, maior que zero.' } },
+      required: ['valor'],
+      additionalProperties: false,
+    },
+  },
+];
+const ACTION_NAMES = new Set(ACTION_TOOLS.map((tool) => tool.name));
 
 /** Confere o formato do pedido. Devolve uma mensagem de erro ou null se estiver tudo certo. */
 export function validate(body: unknown): string | null {
@@ -107,7 +201,10 @@ export function validate(body: unknown): string | null {
       const m = message as Partial<ChatMessage>;
       const expected = index % 2 === 0 ? 'user' : 'assistant';
       if (m.role !== expected || typeof m.content !== 'string' || !m.content.trim()) return 'Conversa inválida.';
-      if (m.content.length > MAX_MESSAGE_CHARS) return 'Mensagem longa demais (máximo de 1.500 caracteres).';
+      // Respostas da Heidi podem vir com os registros das ações propostas, por isso têm um pouco mais de espaço.
+      if (m.content.length > (m.role === 'user' ? MAX_MESSAGE_CHARS : MAX_MESSAGE_CHARS * 2)) {
+        return 'Mensagem longa demais (máximo de 1.500 caracteres).';
+      }
     }
     if (messages.length % 2 === 0) return 'A conversa precisa terminar com uma pergunta.';
   }
@@ -128,7 +225,12 @@ export function buildMessages(mode: 'chat' | 'analise', summary: object, message
 }
 
 /** O "cérebro": recebe o pedido já autorizado e chama a IA. Separado para dar para testar. */
-export async function answer(client: Anthropic, mode: 'chat' | 'analise', summary: object, messages: ChatMessage[]) {
+export async function answer(
+  client: Anthropic,
+  mode: 'chat' | 'analise',
+  summary: object,
+  messages: ChatMessage[],
+): Promise<{ reply: string; actions: ProposedAction[] }> {
   const response = await client.messages.create({
     model: MODEL,
     max_tokens: mode === 'analise' ? 8000 : 4000,
@@ -137,19 +239,33 @@ export async function answer(client: Anthropic, mode: 'chat' | 'analise', summar
     // Chat: respostas rápidas. Análise: um pouco mais de reflexão.
     output_config: { effort: mode === 'analise' ? 'medium' : 'low' },
     messages: buildMessages(mode, summary, messages),
+    // Só o chat propõe ações; a análise do mês é só texto.
+    ...(mode === 'chat' ? { tools: ACTION_TOOLS } : {}),
   });
 
   if (response.stop_reason === 'refusal') {
-    return 'Esse pedido eu não consigo atender. Posso ajudar com outra dúvida sobre o seu dinheiro?';
+    return { reply: 'Esse pedido eu não consigo atender. Posso ajudar com outra dúvida sobre o seu dinheiro?', actions: [] };
   }
+  // Ações propostas: só repassa (nada é executado aqui). Com a resposta cortada, a ação pode vir incompleta: descarta.
+  const actions: ProposedAction[] =
+    response.stop_reason === 'max_tokens'
+      ? []
+      : response.content
+          .filter((block): block is Anthropic.ToolUseBlock => block.type === 'tool_use' && ACTION_NAMES.has(block.name))
+          .slice(0, MAX_ACTIONS)
+          .map((block) => ({ id: block.id, name: block.name, input: block.input }));
   const text = response.content
     .filter((block): block is Anthropic.TextBlock => block.type === 'text')
     .map((block) => block.text)
     .join('\n')
     .trim();
-  if (!text) return 'Não consegui montar uma resposta agora. Tente perguntar de outro jeito.';
-  if (response.stop_reason === 'max_tokens') return `${text}…`;
-  return text;
+  if (!text) {
+    return {
+      reply: actions.length ? 'Montei isto para você. Confere e confirma aqui embaixo.' : 'Não consegui montar uma resposta agora. Tente perguntar de outro jeito.',
+      actions,
+    };
+  }
+  return { reply: response.stop_reason === 'max_tokens' ? `${text}…` : text, actions };
 }
 
 export async function handler(req: Request): Promise<Response> {
@@ -182,6 +298,9 @@ export async function handler(req: Request): Promise<Response> {
   const { data: settings, error: settingsError } = await supabase.from('user_settings').select('ai_consent_at').maybeSingle();
   if (settingsError) return fail(500, 'server', 'Não deu para conferir sua autorização. Tente de novo.');
   if (!settings?.ai_consent_at) return fail(403, 'consent', 'Autorize a Heidi no app antes de conversar.');
+  if (new Date(settings.ai_consent_at) < new Date(CONSENT_VERSION)) {
+    return fail(403, 'consent', 'A Heidi ganhou novidades: abra a conversa no app e autorize de novo.');
+  }
 
   // 4) Ainda tem perguntas hoje? (conta esta)
   const { data: remaining, error: quotaError } = await supabase.rpc('consume_ai_quota', { p_limit: DAILY_LIMIT });
@@ -192,8 +311,8 @@ export async function handler(req: Request): Promise<Response> {
 
   // 5) Pergunta para a IA.
   try {
-    const reply = await answer(new Anthropic(), mode, summary, messages ?? []);
-    return json({ reply, remaining });
+    const { reply, actions } = await answer(new Anthropic(), mode, summary, messages ?? []);
+    return json({ reply, remaining, actions });
   } catch (error) {
     if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) {
       console.error('Chave da Anthropic inválida, expirada ou sem permissão.');

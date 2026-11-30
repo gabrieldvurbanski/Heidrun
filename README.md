@@ -114,6 +114,16 @@ Avatar: `assets/brand/heidi-avatar.png` (recorte da mascote). Como funciona:
 - Testes da função (precisa do Deno): `deno test --allow-env --node-modules-dir=none supabase/functions/dicas-ia/`
 
 
+### A Heidi propõe, você confirma
+
+No chat, a Heidi pode **propor** 4 ações: registrar um gasto ou entrada, criar uma caixinha, guardar numa caixinha e ajustar o orçamento.
+
+- A função `dicas-ia` define as ações como ferramentas (tool use, `strict`) e **só devolve a proposta**: ela nunca grava nada.
+- O app confere cada proposta contra os dados reais (`src/features/ai/actions.ts`, testado): a categoria, a conta, o cartão e a caixinha existem? O valor é maior que zero? A data é real e não está no futuro?
+- A pessoa vê um cartão com exatamente o que será salvo e toca em **Confirmar**. Só então o app grava, com o login dela, pelos mesmos caminhos das telas normais (`run-action.ts`).
+- O que a pessoa fez com cada proposta (confirmou, cancelou, o app recusou) vai no histórico da conversa, para a Heidi saber.
+- Para isso, o resumo passa a levar os **nomes** das categorias, contas e cartões. A autorização tem versão (`AI_CONSENT_VERSION` no app e `CONSENT_VERSION` na função): quem autorizou antes da mudança vê a tela de autorização de novo, com "O que mudou".
+
 ### A Heidi animada
 
 Quatro poses em PNG transparente (`assets/brand/heidi-parada|trote-1|trote-2|pulo.png`), trocadas por código como num desenho quadro a quadro (`src/features/heidi/`):

@@ -6,7 +6,7 @@ import { AppText } from '@/components/ui/app-text';
 import { Glass } from '@/components/ui/glass';
 import { PrimaryButton } from '@/components/ui/primary-button';
 import { useSession } from '@/features/auth/session-provider';
-import { useSetAiConsent } from '@/features/ai/api';
+import { useSetAiConsent, hasCurrentConsent } from '@/features/ai/api';
 import { friendlyError, useSettings } from '@/features/finance/api';
 import { confirmAction } from '@/lib/confirm';
 import { GOALS } from '@/features/profile/goals';
@@ -81,9 +81,11 @@ export default function SettingsScreen() {
       <View className="gap-3">
         <AppText variant="heading">Heidi (assistente de IA)</AppText>
         <AppText tone="muted">
-          {consentAt
-            ? `Autorizado em ${formatBRDate(consentAt.slice(0, 10))}. A cada pergunta, o app envia à Heidi um resumo dos seus números (sem nome, e-mail ou descrição dos gastos).`
-            : 'Desligado. Ao abrir, o app explica o que é enviado e pede sua autorização.'}
+          {consentAt && hasCurrentConsent(consentAt)
+            ? `Autorizado em ${formatBRDate(consentAt.slice(0, 10))}. A cada pergunta, o app envia à Heidi um resumo dos seus números (sem nome, e-mail ou descrição dos gastos). Ela pode propor registros, e só você confirma.`
+            : consentAt
+              ? 'A Heidi ganhou novidades (agora ela propõe registros). Ao abrir, o app mostra o que mudou e pede sua autorização de novo.'
+              : 'Desligado. Ao abrir, o app explica o que é enviado e pede sua autorização.'}
         </AppText>
         <PrimaryButton label="Conversar com a Heidi" variant="ghost" onPress={() => router.push('/heidi')} />
         {consentAt && session && (

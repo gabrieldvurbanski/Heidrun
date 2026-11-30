@@ -12,19 +12,30 @@ import type { AiSummary } from './summary';
 
 const SENT = [
   'Renda, orçamento e gastos por categoria (com a média dos últimos meses)',
-  'Faturas e parcelas (os cartões aparecem como "Cartão 1", "Cartão 2")',
+  'Faturas e parcelas dos cartões',
   'Saldos e metas das caixinhas e aplicações',
+  'Os nomes das suas categorias, contas e cartões (para a Heidi propor registros)',
   'Sua etapa e as dicas que o app já mostrou',
 ];
-const NOT_SENT = ['Seu nome, e-mail e data de nascimento', 'A descrição de cada gasto', 'O nome dos cartões'];
+const NOT_SENT = [
+  'Seu nome, e-mail e data de nascimento',
+  'A descrição de cada gasto já registrado',
+  'Saldos e números das contas no banco',
+];
 
 // Fonte de largura fixa: aqui é dado de verdade (o JSON enviado), não enfeite.
 const MONO = Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' });
 
-type ConsentCardProps = { summary: AiSummary | null; loading: boolean; onAccept: () => void };
+type ConsentCardProps = {
+  summary: AiSummary | null;
+  loading: boolean;
+  onAccept: () => void;
+  /** A pessoa já tinha autorizado uma versão anterior: mostra o que mudou. */
+  updated?: boolean;
+};
 
-/** Antes do primeiro uso: explica o que vai para a IA e pede autorização. */
-export function ConsentCard({ summary, loading, onAccept }: ConsentCardProps) {
+/** Antes do primeiro uso (ou quando muda o que é enviado): explica o que vai para a IA e pede autorização. */
+export function ConsentCard({ summary, loading, onAccept, updated = false }: ConsentCardProps) {
   const { colors } = useTheme();
   const [showJson, setShowJson] = useState(false);
 
@@ -41,6 +52,28 @@ export function ConsentCard({ summary, loading, onAccept }: ConsentCardProps) {
           cada pergunta, o app me envia um resumo deles, e só isso.
         </AppText>
       </Glass>
+
+      {updated && (
+        <Glass radius={20} className="gap-1.5 px-4 py-3">
+          <AppText variant="label" tone="primary" className="font-sans-semibold">
+            O que mudou
+          </AppText>
+          <AppText>
+            Agora posso propor registros para você: um gasto, uma entrada, uma caixinha nova, guardar dinheiro ou ajustar o
+            orçamento. Para isso, o resumo passa a levar os nomes das suas categorias, contas e cartões.
+          </AppText>
+        </Glass>
+      )}
+
+      <View className="gap-2">
+        <AppText variant="label" tone="muted">
+          O que eu posso fazer
+        </AppText>
+        <AppText>
+          Responder dúvidas e analisar o seu mês. E, quando você pedir (“gastei 45 no mercado”, “guarda 200 na reserva”), eu
+          monto o registro e você confere: só é salvo se você tocar em Confirmar.
+        </AppText>
+      </View>
 
       <View className="gap-2">
         <AppText variant="label" tone="muted">

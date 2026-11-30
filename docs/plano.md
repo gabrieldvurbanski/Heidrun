@@ -2,7 +2,7 @@
 
 **Contexto:** projeto pessoal · **uso principal no celular** · web + mobile · dados na nuvem com login · dicas por regras agora, IA depois.
 
-**Status:** ✅ Fase 0 (setup + visual) · ✅ Fase 1 (login, lançamentos, extrato, orçamento) · ✅ Perfil · ✅ Contas fixas e parcelas · ✅ Fase 4 (dicas por regras, com base no perfil) · ✅ Cartões de crédito (fatura) e recebimentos · ✅ Investimentos (caixinhas e aplicações; guardar não conta no orçamento) · ✅ Dicas ligadas a tudo, com 5 etapas, "por quê" e fontes (docs/pesquisa-dicas.md) · ✅ Heidi, a cabrinha das finanças (IA com Claude Haiku 5.5): chat e análise do mês, só com números resumidos, com autorização e limite diário. · ✅ Heidi animada: entra trotando no chat e atravessa a tela nas comemorações (meta de caixinha batida, mês fechado no azul).
+**Status:** ✅ Fase 0 (setup + visual) · ✅ Fase 1 (login, lançamentos, extrato, orçamento) · ✅ Perfil · ✅ Contas fixas e parcelas · ✅ Fase 4 (dicas por regras, com base no perfil) · ✅ Cartões de crédito (fatura) e recebimentos · ✅ Investimentos (caixinhas e aplicações; guardar não conta no orçamento) · ✅ Dicas ligadas a tudo, com 5 etapas, "por quê" e fontes (docs/pesquisa-dicas.md) · ✅ Heidi, a cabrinha das finanças (IA com Claude Haiku 5.5): chat e análise do mês, só com números resumidos, com autorização e limite diário. · ✅ Heidi propõe ações (registrar gasto/entrada, criar caixinha, guardar, ajustar orçamento) e você confirma · ✅ Heidi animada: entra trotando no chat e atravessa a tela nas comemorações (meta de caixinha batida, mês fechado no azul).
 
 ---
 

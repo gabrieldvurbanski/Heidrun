@@ -12,7 +12,7 @@ const { handler, validate } = await import('./index.ts');
 
 type Scenario = {
   user?: boolean;
-  consent?: boolean;
+  consent?: boolean | string;
   remaining?: number;
   anthropicStatus?: number;
   anthropicBody?: Record<string, unknown>;
@@ -38,7 +38,7 @@ function mockFetch(s: Scenario) {
       return s.user === false ? reply({ message: 'invalid JWT' }, 401) : reply({ id: 'u1', aud: 'authenticated', role: 'authenticated' });
     }
     if (url.pathname === '/rest/v1/user_settings') {
-      const row = { ai_consent_at: s.consent === false ? null : '2026-11-30T12:00:00Z' };
+      const row = { ai_consent_at: s.consent === false ? null : typeof s.consent === 'string' ? s.consent : '2026-11-30T19:00:00Z' };
       return (request.headers.get('accept') ?? '').includes('vnd.pgrst.object') ? reply(row) : reply([row]);
     }
     if (url.pathname === '/rest/v1/rpc/consume_ai_quota') return reply(s.remaining ?? 19);
@@ -116,11 +116,13 @@ Deno.test('chat: usa o Haiku 5.5, manda os dados na 1ª mensagem e devolve só o
   try {
     const res = await handler(post(chat));
     assert.equal(res.status, 200);
-    assert.deepEqual(await res.json(), { reply: 'Dá sim: sobram R$ 600,00 no mês.', remaining: 7 });
+    assert.deepEqual(await res.json(), { reply: 'Dá sim: sobram R$ 600,00 no mês.', remaining: 7, actions: [] });
     const sent = mock.sentToAI[0] as {
       model: string; output_config: { effort: string }; system: { cache_control: unknown; text: string }[];
-      messages: { content: { text: string }[] }[];
+      messages: { content: { text: string }[] }[]; tools: { name: string; strict: boolean }[];
     };
+    assert.deepEqual(sent.tools.map((tool) => tool.name), ['registrar_lancamento', 'criar_caixinha', 'guardar_na_caixinha', 'ajustar_orcamento']);
+    assert.ok(sent.tools.every((tool) => tool.strict));
     assert.equal(sent.model, 'claude-haiku-5-5');
     assert.equal(sent.output_config.effort, 'low');
     assert.deepEqual(sent.system[0].cache_control, { type: 'ephemeral' });
@@ -138,8 +140,9 @@ Deno.test('análise do mês: pede as três partes, com um pouco mais de reflexã
   try {
     const res = await handler(post({ mode: 'analise', summary }));
     assert.equal(res.status, 200);
-    const sent = mock.sentToAI[0] as { output_config: { effort: string }; messages: { content: { text: string }[] }[] };
+    const sent = mock.sentToAI[0] as { output_config: { effort: string }; messages: { content: { text: string }[] }[]; tools?: unknown };
     assert.equal(sent.output_config.effort, 'medium');
+    assert.equal(sent.tools, undefined); // análise não propõe ações
     assert.match(sent.messages[0].content[1].text, /Próximos 3 passos/);
   } finally {
     mock.restore();
@@ -176,6 +179,58 @@ Deno.test('IA ocupada (429): pede para tentar de novo', async () => {
     const res = await handler(post(chat));
     assert.equal(res.status, 503);
     assert.equal((await res.json()).error, 'busy');
+  } finally {
+    mock.restore();
+  }
+});
+
+Deno.test('autorização antiga (antes das ações): 403 pedindo para autorizar de novo', async () => {
+  const mock = mockFetch({ consent: '2026-11-30T12:00:00Z' });
+  try {
+    const res = await handler(post(chat));
+    assert.equal(res.status, 403);
+    assert.match((await res.json()).message, /autorize de novo/);
+    assert.equal(mock.sentToAI.length, 0);
+  } finally {
+    mock.restore();
+  }
+});
+
+Deno.test('ações: só PROPÕE (devolve para o app confirmar), no máximo 3, e ignora ferramentas desconhecidas', async () => {
+  const tool = (id: string, name: string, input: unknown) => ({ type: 'tool_use', id, name, input });
+  const lancamento = { tipo: 'gasto', valor: 45, data: '2026-11-29', categoria: 'Mercado', descricao: 'Mercado', pagar_com: 'Nubank' };
+  const body = {
+    ...okMessage(''),
+    stop_reason: 'tool_use',
+    content: [
+      { type: 'text', text: 'Montei o registro: confere aqui embaixo.' },
+      tool('t1', 'registrar_lancamento', lancamento),
+      tool('t2', 'apagar_tudo', {}),
+      tool('t3', 'guardar_na_caixinha', { caixinha: 'Reserva', valor: 200 }),
+      tool('t4', 'ajustar_orcamento', { valor: 3000 }),
+      tool('t5', 'criar_caixinha', { nome: 'Viagem', meta: 5000, prazo: null, valor_inicial: null }),
+    ],
+  };
+  const mock = mockFetch({ anthropicBody: body });
+  try {
+    const res = await handler(post({ ...chat, messages: [{ role: 'user', content: 'gastei 45 no mercado ontem no Nubank' }] }));
+    const result = await res.json();
+    assert.equal(res.status, 200);
+    assert.equal(result.reply, 'Montei o registro: confere aqui embaixo.');
+    assert.deepEqual(result.actions.map((a: { name: string }) => a.name), ['registrar_lancamento', 'guardar_na_caixinha', 'ajustar_orcamento']);
+    assert.deepEqual(result.actions[0], { id: 't1', name: 'registrar_lancamento', input: lancamento });
+  } finally {
+    mock.restore();
+  }
+});
+
+Deno.test('ações sem texto: a Heidi ainda diz para conferir', async () => {
+  const body = { ...okMessage(''), stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 't1', name: 'ajustar_orcamento', input: { valor: 3000 } }] };
+  const mock = mockFetch({ anthropicBody: body });
+  try {
+    const result = await (await handler(post(chat))).json();
+    assert.match(result.reply, /Confere e confirma/);
+    assert.equal(result.actions.length, 1);
   } finally {
     mock.restore();
   }

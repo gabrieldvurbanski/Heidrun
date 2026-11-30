@@ -24,7 +24,7 @@ const input: InsightInput = {
     { id: 'mercado', name: 'Mercado', budget_group: 'essential' },
   ],
   rules: [],
-  cards: [{ id: 'nu', name: 'Nubank do Gabriel', closing_day: 25, due_day: 5, limit_cents: 300000 }],
+  cards: [{ id: 'nu', name: 'Nubank', closing_day: 25, due_day: 5, limit_cents: 300000 }],
   investments: [{ id: 'r', name: 'Reserva de emergência', kind: 'caixinha', target_cents: null, target_date: null, created_at: '2026-01-01T00:00:00Z' }],
   investmentMovements: [{ investment_id: 'r', type: 'deposit', amount_cents: 500000, occurred_on: '2026-10-05' }],
 };
@@ -33,11 +33,28 @@ describe('resumo enviado para a IA', () => {
   const summary = buildAiSummary(input, buildTipsPlan(input));
   const sent = JSON.stringify(summary);
 
-  it('não leva descrições de lançamentos nem o nome dos cartões', () => {
+  it('não leva descrições de lançamentos; leva o nome do cartão (a pessoa autoriza isso)', () => {
     expect(sent).not.toContain('Farmácia');
-    expect(sent).not.toContain('Nubank');
-    expect(sent).not.toContain('Gabriel');
-    expect(summary.cartoes[0].cartao).toBe('Cartão 1');
+    expect(summary.cartoes[0].cartao).toBe('Nubank');
+    expect(summary.nomes_para_acoes).toBeNull(); // sem os nomes, não há lista para ações
+  });
+
+  it('com os nomes, monta a lista que a Heidi usa para propor ações', () => {
+    const names = {
+      categories: [
+        { name: 'Mercado', type: 'expense' as const },
+        { name: 'Salário', type: 'income' as const },
+      ],
+      accounts: [{ name: 'Conta corrente' }],
+      cards: [{ name: 'Nubank' }],
+    };
+    expect(buildAiSummary(input, buildTipsPlan(input), names).nomes_para_acoes).toEqual({
+      categorias_de_gasto: ['Mercado'],
+      categorias_de_entrada: ['Salário'],
+      contas: ['Conta corrente'],
+      cartoes: ['Nubank'],
+      caixinhas: ['Reserva de emergência'],
+    });
   });
 
   it('leva os números em reais, com as categorias e a etapa', () => {

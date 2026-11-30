@@ -2,9 +2,10 @@
  * RESUMO PARA A IA: é exatamente isto (e nada mais) que sai do aparelho quando a pessoa
  * usa o assistente. Só números e rótulos; a tela de autorização mostra este JSON.
  *
- * VAI: renda, gastos por categoria, orçamento, faturas (cartões como "Cartão 1"), parcelas,
- *      caixinhas/aplicações (nome, tipo, saldo, meta), a etapa e as dicas que o app já deu.
- * NÃO VAI: nome, e-mail, aniversário, descrição dos lançamentos, nome dos cartões, contas bancárias.
+ * VAI: renda, gastos por categoria, orçamento, faturas e parcelas (com o nome dos cartões),
+ *      caixinhas/aplicações (nome, tipo, saldo, meta), a etapa, as dicas que o app já deu e
+ *      os NOMES das categorias, contas e cartões (para a Heidi propor ações, ex.: "registrar gasto").
+ * NÃO VAI: nome, e-mail, aniversário, descrição dos lançamentos, saldos ou números de contas bancárias.
  */
 import { buildContext, sumExpenses } from '@/features/insights/context';
 import type { TipsPlan } from '@/features/insights/engine';
@@ -16,7 +17,14 @@ import { GOALS } from '@/features/profile/goals';
 const reais = (cents: number) => Math.round(cents) / 100;
 const reaisOrNull = (cents: number | null | undefined) => (cents === null || cents === undefined ? null : reais(cents));
 
-export function buildAiSummary(input: InsightInput, plan: TipsPlan) {
+/** Nomes que a Heidi pode usar ao propor ações (ela escolhe um destes; o app confere). */
+export type ActionNames = {
+  categories: { name: string; type: 'income' | 'expense' }[];
+  accounts: { name: string }[];
+  cards: { name: string }[];
+};
+
+export function buildAiSummary(input: InsightInput, plan: TipsPlan, names?: ActionNames) {
   const c = buildContext(input);
   const today = input.today;
   const monthSoFar = c.monthItems.filter((t) => t.charged_on <= today);
@@ -63,7 +71,7 @@ export function buildAiSummary(input: InsightInput, plan: TipsPlan) {
     contas_fixas_por_mes: reais(c.fixedMonthly),
     gastos_por_categoria: byCategory,
     cartoes: c.nextBills.map((bill, index) => ({
-      cartao: `Cartão ${index + 1}`,
+      cartao: bill.card.name ?? `Cartão ${index + 1}`,
       proxima_fatura: reais(bill.cents),
       vence_em: bill.due,
       total_em_aberto: reais(bill.openCents),
@@ -89,6 +97,15 @@ export function buildAiSummary(input: InsightInput, plan: TipsPlan) {
         prazo: inv.target_date,
       })),
     },
+    nomes_para_acoes: names
+      ? {
+          categorias_de_gasto: names.categories.filter((c) => c.type === 'expense').map((c) => c.name),
+          categorias_de_entrada: names.categories.filter((c) => c.type === 'income').map((c) => c.name),
+          contas: names.accounts.map((a) => a.name),
+          cartoes: names.cards.map((card) => card.name),
+          caixinhas: c.investments.map((inv) => inv.name),
+        }
+      : null,
     dicas_que_o_app_ja_mostrou: plan.insights.slice(0, 6).map((insight) => ({ tipo: insight.kind, titulo: insight.title })),
     referencias_mercado: {
       selic: `${MARKET.selic}% ao ano (${MARKET.selicAsOf})`,
