@@ -1,3 +1,6 @@
+import { useRef, type ComponentRef } from 'react';
+import type { View } from 'react-native';
+import { BlurTargetView } from 'expo-blur';
 import { TabList, TabSlot, TabTrigger, Tabs } from 'expo-router/ui';
 import { ChartPie, House, Lightbulb, ReceiptText } from 'lucide-react-native';
 
@@ -8,11 +11,16 @@ import { FloatingTabBar, NewEntryButton, TabBarButton } from '@/components/tab-b
  * index.tsx, transacoes.tsx, relatorios.tsx e dicas.tsx.
  */
 export default function TabsLayout() {
+  // Marca o conteúdo das telas como "alvo" do desfoque da barra (exigência do Android).
+  const screensRef = useRef<ComponentRef<typeof View>>(null);
+
   return (
     <Tabs>
-      <TabSlot />
+      <BlurTargetView ref={screensRef} style={{ flex: 1 }}>
+        <TabSlot />
+      </BlurTargetView>
       <TabList asChild>
-        <FloatingTabBar>
+        <FloatingTabBar blurTarget={screensRef}>
           <TabTrigger name="index" href="/" asChild>
             <TabBarButton icon={House} label="Início" />
           </TabTrigger>

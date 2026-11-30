@@ -3,7 +3,7 @@ import type { LucideIcon } from 'lucide-react-native';
 
 import { useTheme } from '@/theme/theme-provider';
 import { AppText } from './ui/app-text';
-import { Card } from './ui/card';
+import { Glass } from './ui/glass';
 
 type EmptyStateProps = { icon: LucideIcon; title: string; description: string };
 
@@ -12,16 +12,18 @@ export function EmptyState({ icon: Icon, title, description }: EmptyStateProps) 
   const { colors } = useTheme();
 
   return (
-    <Card className="items-center gap-3 py-10">
-      <View className="h-16 w-16 items-center justify-center rounded-full bg-primary-soft">
-        <Icon size={28} color={colors.primaryStrong} strokeWidth={1.75} />
-      </View>
+    <Glass className="items-center gap-3 px-6 py-10">
+      <Glass tint="amber" radius={999} style={{ width: 64, height: 64, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon size={26} color={colors.primary} strokeWidth={1.75} />
+      </Glass>
       <AppText variant="heading" className="text-center">
         {title}
       </AppText>
-      <AppText tone="muted" className="max-w-[280px] text-center">
-        {description}
-      </AppText>
-    </Card>
+      <View className="max-w-[280px]">
+        <AppText tone="muted" className="text-center">
+          {description}
+        </AppText>
+      </View>
+    </Glass>
   );
 }

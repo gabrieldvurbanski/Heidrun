@@ -11,23 +11,25 @@ import { cn } from '@/lib/cn';
  */
 
 const variants = {
-  display: 'font-sans-extrabold text-[40px] leading-[46px] tracking-tight',
-  title: 'font-sans-bold text-[26px] leading-[32px] tracking-tight',
-  heading: 'font-sans-bold text-lg leading-6',
-  body: 'font-sans text-base leading-6',
-  bodyStrong: 'font-sans-semibold text-base leading-6',
-  label: 'font-sans-semibold text-sm leading-5',
+  // Sora: só para valores em destaque (o número que a pessoa veio ver)
+  display: 'font-display-bold text-[40px] leading-[46px] tracking-[-1.2px]',
+  amount: 'font-display text-xl leading-7 tracking-[-0.4px]',
+  // Geist: toda a interface
+  title: 'font-sans-bold text-[26px] leading-[32px] tracking-[-0.6px]',
+  heading: 'font-sans-semibold text-[17px] leading-6 tracking-[-0.2px]',
+  body: 'font-sans text-[15px] leading-[22px]',
+  bodyStrong: 'font-sans-semibold text-[15px] leading-[22px]',
+  label: 'font-sans-medium text-sm leading-5',
   caption: 'font-sans text-xs leading-4',
 } as const;
 
 const tones = {
   default: 'text-ink',
   muted: 'text-ink-muted',
-  primary: 'text-primary-strong',
+  primary: 'text-primary',
   onPrimary: 'text-on-primary',
   income: 'text-income',
   expense: 'text-expense',
-  inverse: 'text-bg', // texto claro sobre fundo escuro (ex.: pílula selecionada)
 } as const;
 
 export type AppTextProps = TextProps & {

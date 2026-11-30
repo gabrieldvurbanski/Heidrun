@@ -1,37 +1,33 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { View } from 'react-native';
-import { useColorScheme, vars } from 'nativewind';
+import { vars } from 'nativewind';
 
-import { chartColors, cssVariablesFor, palette, type ColorMode, type Palette } from './palette';
+import { AmbientBackground } from '@/components/ambient-background';
+import { chartColors, cssVariables, palette, type Palette } from './palette';
 
 type Theme = {
-  mode: ColorMode;
   /** Cores em hex, para o que não aceita `className` (ícones, SVG, gradientes). */
   colors: Palette;
   chart: readonly string[];
 };
 
-// As variáveis são calculadas uma vez só, fora do componente.
-const themeVariables = {
-  light: vars(cssVariablesFor('light')),
-  dark: vars(cssVariablesFor('dark')),
-};
+const theme: Theme = { colors: palette, chart: chartColors };
+const themeVariables = vars(cssVariables());
 
-const ThemeContext = createContext<Theme | null>(null);
+const ThemeContext = createContext<Theme>(theme);
 
 /**
- * Envolve o app e aplica as cores do modo atual (segue o claro/escuro do sistema).
- * Tudo que estiver dentro dele pode usar classes como `bg-surface` e `text-ink`.
+ * Envolve o app: aplica as cores (classes como `text-ink`, `bg-primary`)
+ * e desenha o fundo com os brilhos âmbar, compartilhado por todas as telas.
+ *
+ * O app é escuro por design (o vidro e o brilho dependem disso).
+ * Um tema claro pode voltar no futuro adicionando outra paleta aqui.
  */
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const { colorScheme } = useColorScheme();
-  const mode: ColorMode = colorScheme === 'dark' ? 'dark' : 'light';
-
-  const theme: Theme = { mode, colors: palette[mode], chart: chartColors[mode] };
-
   return (
     <ThemeContext.Provider value={theme}>
-      <View style={themeVariables[mode]} className="flex-1 bg-bg">
+      <View style={themeVariables} className="flex-1 bg-bg">
+        <AmbientBackground />
         {children}
       </View>
     </ThemeContext.Provider>
@@ -39,9 +35,5 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 }
 
 export function useTheme(): Theme {
-  const theme = useContext(ThemeContext);
-  if (!theme) {
-    throw new Error('useTheme precisa estar dentro do <ThemeProvider>.');
-  }
-  return theme;
+  return useContext(ThemeContext);
 }

@@ -3,34 +3,37 @@ import { ChevronRight, Lightbulb } from 'lucide-react-native';
 import { Link } from 'expo-router';
 
 import { AppText } from '@/components/ui/app-text';
+import { Glass } from '@/components/ui/glass';
 import { useTheme } from '@/theme/theme-provider';
 
 type InsightCardProps = { title: string; body: string };
 
-/** Destaque do motor de dicas (Fase 4). Fundo amarelo-claro para chamar atenção sem gritar. */
+/** Destaque do motor de dicas: vidro com luz âmbar, sem gritar. */
 export function InsightCard({ title, body }: InsightCardProps) {
   const { colors } = useTheme();
 
   return (
-    <View className="gap-3 rounded-card bg-primary-soft p-5">
-      <View className="flex-row items-center gap-2">
-        <View className="h-8 w-8 items-center justify-center rounded-full bg-primary">
-          <Lightbulb size={16} color={colors.onPrimary} strokeWidth={2} />
+    <Glass tint="amber" className="gap-3 p-5">
+      <View className="flex-row items-start gap-3">
+        <View
+          className="h-9 w-9 items-center justify-center rounded-full bg-primary"
+          style={{ boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.6), inset 0 -3px 6px rgba(150,95,0,0.45)' }}>
+          <Lightbulb size={17} color={colors.onPrimary} strokeWidth={2} />
         </View>
-        <AppText variant="caption" tone="primary" className="font-sans-bold uppercase tracking-wider">
-          Dica do mês
+        <AppText variant="heading" className="flex-1 pt-1.5">
+          {title}
         </AppText>
       </View>
-      <AppText variant="heading">{title}</AppText>
-      <AppText tone="muted">{body}</AppText>
+      {/* Sobre vidro âmbar, o texto secundário é creme (do tom do vidro), não cinza */}
+      <AppText style={{ color: '#D9CDB0' }}>{body}</AppText>
       <Link href="/dicas" className="self-start">
-        <View className="flex-row items-center gap-1 py-1">
-          <AppText variant="label" tone="primary">
+        <View className="min-h-[36px] flex-row items-center gap-1">
+          <AppText variant="label" tone="primary" className="font-sans-semibold">
             Ver todas as dicas
           </AppText>
-          <ChevronRight size={16} color={colors.primaryStrong} />
+          <ChevronRight size={16} color={colors.primary} />
         </View>
       </Link>
-    </View>
+    </Glass>
   );
 }

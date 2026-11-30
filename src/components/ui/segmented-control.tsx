@@ -1,7 +1,8 @@
 import { Pressable, View } from 'react-native';
 
-import { cn } from '@/lib/cn';
+import { glass } from '@/theme/palette';
 import { AppText } from './app-text';
+import { Glass } from './glass';
 
 type SegmentedControlProps<T extends string> = {
   options: readonly { value: T; label: string }[];
@@ -9,25 +10,28 @@ type SegmentedControlProps<T extends string> = {
   onChange: (value: T) => void;
 };
 
-/** Seletor em "pílula" (ex.: Mês | Ano), como na referência. */
+/** Seletor em "pílula" de vidro (ex.: Mês | Ano). A opção ativa é uma gota âmbar. */
 export function SegmentedControl<T extends string>({ options, value, onChange }: SegmentedControlProps<T>) {
   return (
-    <View className="flex-row rounded-full bg-surface-muted p-1" accessibilityRole="tablist">
-      {options.map((option) => {
-        const selected = option.value === value;
-        return (
-          <Pressable
-            key={option.value}
-            onPress={() => onChange(option.value)}
-            accessibilityRole="tab"
-            accessibilityState={{ selected }}
-            className={cn('rounded-full px-4 py-1.5', selected && 'bg-ink')}>
-            <AppText variant="label" tone={selected ? 'inverse' : 'muted'}>
-              {option.label}
-            </AppText>
-          </Pressable>
-        );
-      })}
-    </View>
+    <Glass radius={999} className="p-1">
+      <View className="flex-row" accessibilityRole="tablist">
+        {options.map((option) => {
+          const selected = option.value === value;
+          return (
+            <Pressable
+              key={option.value}
+              onPress={() => onChange(option.value)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected }}
+              className="min-h-[34px] justify-center rounded-full px-4"
+              style={selected ? { backgroundColor: '#F5C33B', boxShadow: glass.liquidPrimary } : undefined}>
+              <AppText variant="label" tone={selected ? 'onPrimary' : 'muted'} className={selected ? 'font-sans-semibold' : ''}>
+                {option.label}
+              </AppText>
+            </Pressable>
+          );
+        })}
+      </View>
+    </Glass>
   );
 }

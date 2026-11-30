@@ -3,7 +3,8 @@ import { Pressable, View } from 'react-native';
 import Svg, { Circle, G } from 'react-native-svg';
 
 import { AppText } from '@/components/ui/app-text';
-import { Card } from '@/components/ui/card';
+import { Glass } from '@/components/ui/glass';
+import { SectionHeader } from '@/components/section-header';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import type { CategorySpending } from '@/data/mock';
 import { cn } from '@/lib/cn';
@@ -41,7 +42,7 @@ type CategoryDonutProps = {
  * Toque numa categoria (na legenda ou no anel) para destacá-la.
  */
 export function CategoryDonut({ monthData, yearData }: CategoryDonutProps) {
-  const { colors, chart } = useTheme();
+  const { chart } = useTheme();
   const [period, setPeriod] = useState<Period>('month');
   const [selected, setSelected] = useState<number | null>(null);
 
@@ -54,28 +55,29 @@ export function CategoryDonut({ monthData, yearData }: CategoryDonutProps) {
   const focus = selected === null ? null : slices[selected];
 
   return (
-    <Card className="gap-5">
-      <View className="flex-row items-center justify-between gap-3">
-        <AppText variant="heading" className="flex-1">
-          Para onde foi seu dinheiro
-        </AppText>
-        <SegmentedControl
+    <View>
+      <SectionHeader
+        title="Para onde foi"
+        action={
+          <SegmentedControl
           options={[
             { value: 'month', label: 'Mês' },
             { value: 'year', label: 'Ano' },
           ]}
           value={period}
-          onChange={(value) => {
-            setPeriod(value);
-            setSelected(null);
-          }}
-        />
-      </View>
+            onChange={(value) => {
+              setPeriod(value);
+              setSelected(null);
+            }}
+          />
+        }
+      />
+      <Glass className="gap-5 p-5">
 
       <View className="items-center justify-center">
         <Svg width={SIZE} height={SIZE}>
           {/* Trilho de fundo */}
-          <Circle cx={SIZE / 2} cy={SIZE / 2} r={RADIUS} stroke={colors.surfaceMuted} strokeWidth={STROKE} fill="none" />
+          <Circle cx={SIZE / 2} cy={SIZE / 2} r={RADIUS} stroke="rgba(255,255,255,0.06)" strokeWidth={STROKE} fill="none" />
           {/* Gira -90° para a primeira fatia começar no topo */}
           <G transform={`rotate(-90 ${SIZE / 2} ${SIZE / 2})`}>
             {slices.map((slice) => (
@@ -101,7 +103,7 @@ export function CategoryDonut({ monthData, yearData }: CategoryDonutProps) {
           <AppText variant="caption" tone="muted" numberOfLines={1}>
             {focus ? focus.name : period === 'month' ? 'Gasto no mês' : 'Gasto no ano'}
           </AppText>
-          <AppText variant="heading" numberOfLines={1} adjustsFontSizeToFit>
+          <AppText variant="amount" numberOfLines={1}>
             {formatBRL(focus ? focus.amountCents : total)}
           </AppText>
           {focus && (
@@ -123,9 +125,10 @@ export function CategoryDonut({ monthData, yearData }: CategoryDonutProps) {
               accessibilityRole="button"
               accessibilityLabel={`${slice.name}: ${formatBRL(slice.amountCents)}, ${formatPercent(slice.ratio)} do total`}
               accessibilityState={{ selected: selected === slice.index }}
+              style={selected === slice.index ? { backgroundColor: 'rgba(255,255,255,0.07)' } : undefined}
               className={cn(
                 'min-h-[44px] flex-row items-center gap-3 rounded-xl px-2',
-                selected === slice.index && 'bg-surface-muted',
+                
                 dimmed && 'opacity-50',
               )}>
               <View className="h-3 w-3 rounded-full" style={{ backgroundColor: slice.color }} />
@@ -135,13 +138,14 @@ export function CategoryDonut({ monthData, yearData }: CategoryDonutProps) {
               <AppText variant="caption" tone="muted" className="w-10 text-right">
                 {formatPercent(slice.ratio)}
               </AppText>
-              <AppText variant="label" className="min-w-[96px] text-right">
+              <AppText variant="label" className="min-w-[96px] text-right tabular-nums">
                 {formatBRL(slice.amountCents)}
               </AppText>
             </Pressable>
           );
         })}
       </View>
-    </Card>
+      </Glass>
+    </View>
   );
 }

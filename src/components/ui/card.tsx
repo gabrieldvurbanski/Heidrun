@@ -1,10 +1,9 @@
-import { View, type ViewProps } from 'react-native';
+import type { ReactNode } from 'react';
 
 import { cn } from '@/lib/cn';
+import { Glass } from './glass';
 
-/** Caixa branca arredondada com borda suave — o bloco básico das telas. */
-export function Card({ className, ...props }: ViewProps & { className?: string }) {
-  return (
-    <View className={cn('rounded-card border border-border bg-surface p-5', className)} {...props} />
-  );
+/** Bloco de conteúdo em vidro. Use para agrupar itens relacionados (não para tudo). */
+export function Card({ className, children }: { className?: string; children?: ReactNode }) {
+  return <Glass className={cn('p-5', className)}>{children}</Glass>;
 }

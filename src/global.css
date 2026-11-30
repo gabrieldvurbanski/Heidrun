@@ -5,3 +5,26 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Só afeta a versão web: detalhes do navegador que também carregam o visual. */
+@media screen {
+  html {
+    color-scheme: dark;
+    background: #0b0a08;
+  }
+  ::selection {
+    background: rgba(245, 195, 59, 0.35);
+    color: #f7f3ea;
+  }
+  :focus-visible {
+    outline: 2px solid #f5c33b;
+    outline-offset: 3px;
+    border-radius: 999px;
+  }
+  * {
+    scrollbar-width: none;
+  }
+  ::-webkit-scrollbar {
+    display: none;
+  }
+}

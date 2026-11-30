@@ -3,12 +3,12 @@ import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Target } from 'lucide-reac
 
 import { IconButton } from '@/components/ui/icon-button';
 
-/** Atalhos principais. Na Fase 1 cada um abre o formulário correspondente. */
+/** Atalhos principais. "Gasto" vem primeiro: é o registro mais frequente. */
 export function QuickActions() {
   return (
-    <View className="flex-row justify-between px-1">
+    <View className="flex-row justify-between px-2">
+      <IconButton icon={ArrowUpRight} label="Gasto" showLabel />
       <IconButton icon={ArrowDownLeft} label="Entrada" showLabel />
-      <IconButton icon={ArrowUpRight} label="Saída" showLabel />
       <IconButton icon={ArrowLeftRight} label="Transferir" showLabel />
       <IconButton icon={Target} label="Metas" showLabel />
     </View>

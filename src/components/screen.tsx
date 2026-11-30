@@ -16,13 +16,13 @@ export function Screen({ children }: { children: ReactNode }) {
 
   return (
     <ScrollView
-      className="flex-1 bg-bg"
+      className="flex-1 bg-transparent"
       contentContainerStyle={{
         paddingTop: insets.top + 12,
         paddingBottom: insets.bottom + TAB_BAR_SPACE,
       }}
       showsVerticalScrollIndicator={false}>
-      <View className="w-full max-w-[520px] gap-6 self-center px-5">{children}</View>
+      <View className="w-full max-w-[520px] gap-7 self-center px-5">{children}</View>
     </ScrollView>
   );
 }

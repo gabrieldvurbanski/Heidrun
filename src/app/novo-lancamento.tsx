@@ -13,7 +13,7 @@ export default function NewEntryScreen() {
   const { colors } = useTheme();
 
   return (
-    <View className="flex-1 bg-bg px-5" style={{ paddingTop: insets.top + 16 }}>
+    <View className="flex-1 px-5" style={{ paddingTop: insets.top + 16 }}>
       <View className="w-full max-w-[520px] gap-6 self-center">
         <View className="flex-row items-center justify-between">
           <AppText variant="title">Novo lançamento</AppText>
@@ -21,7 +21,7 @@ export default function NewEntryScreen() {
             onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
             accessibilityRole="button"
             accessibilityLabel="Fechar"
-            className="h-11 w-11 items-center justify-center rounded-full border border-border bg-surface">
+            className="h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/5">
             <X size={20} color={colors.ink} />
           </Pressable>
         </View>

@@ -113,29 +113,33 @@ supabase/
 
 ---
 
-## 7. Direção de design (definida na Fase 0)
+## 7. Direção de design: "Âmbar Líquido" (revisada em 30/11/2026)
 
-**Referências:** app de aposentadoria em verde e dourado (calma, muito respiro, números grandes, rosca com legenda, seletor em pílula, botões redondos) + app cripto em roxo escuro (cartão de saldo com brilho, atalhos em círculo, barra de abas flutuante).
-**O que veio de cada uma:** a estrutura calma da 1ª; o cartão de destaque e a barra flutuante da 2ª.
+**Pedido:** visual "liquid glass", próximo da referência cripto roxa (vidro, sombra interna, brilho, cara moderna e tecnológica), mantendo amarelo + branco e o foco no celular.
+**Processo:** playbooks da skill Impeccable (modo *Operate*: a tela é uma ferramenta de uso diário; o estilo entra por tipografia, paleta, densidade e um único efeito marcante).
 
-**Paleta amarelo + branco** (fonte única: `src/theme/palette.ts`):
+**Respostas que guiaram o desenho:**
+- Uso: registrar gasto na hora, revisar à noite e planejar com calma. Revisar à noite com pouca luz justifica o tema escuro.
+- Prioridade ao abrir o app: **quanto gastei e quanto ainda posso gastar**.
+- Evitar: cara de cassino/cripto (sem neon), app pesado ou lento, cara de banco tradicional.
 
-| Papel | Claro | Escuro |
-|---|---|---|
-| Fundo | `#FBF8F1` (branco quente) | `#14130F` |
-| Cards | `#FFFFFF` | `#1E1C17` |
-| Texto principal | `#1C1A15` | `#F7F3EA` |
-| Texto secundário | `#6E685C` | `#A39D90` |
-| Amarelo (preenchimento) | `#F5C33B` | `#F5C33B` |
-| Amarelo claro (destaques) | `#FDF1CC` | `#3A3220` |
-| "Amarelo" para texto | `#7A5B00` | `#F5C33B` |
-| Entradas / saídas | `#2E7D4F` / `#B8432F` | `#5FC28A` / `#F07D6E` |
+**Efeito marcante:** o reservatório. Um card de vidro com um líquido âmbar cujo nível é a parte do orçamento que ainda resta. Ele mostra quanto ainda pode gastar, quanto dá por dia até o fim do mês, quanto já gastou e qual é o orçamento. Quando o orçamento estoura, o reservatório esvazia e o excesso aparece em vermelho.
 
-- **Amarelo nunca é texto sobre branco** (contraste 1,6:1). Ele é preenchimento com texto escuro por cima (10,6:1).
-- **Gráficos:** 5 cores de categoria em ordem fixa, validadas para daltonismo e contraste nos dois modos.
-- **Entradas/saídas** sempre com sinal (+/−) e ícone, não só cor.
-- **Fonte:** Plus Jakarta Sans.
-- **Celular primeiro:** testado em 360px e 390px; no computador vira coluna central de 520px.
+**Paleta** (`src/theme/palette.ts`):
+
+| Papel | Cor |
+|---|---|
+| Fundo | `#0B0A08` → `#15130F` + cúpula de luz âmbar |
+| Vidro | branco a 5,5% + borda a 10% + sombra interna |
+| Texto principal / secundário | `#F7F3EA` / `#A39D90` |
+| Texto sobre âmbar | `#E6DABD` (creme, contraste 5,7:1 medido no líquido) |
+| Amarelo (luz, botão principal) | `#F5C33B` |
+| Entradas / saídas | `#5FC28A` / `#F07D6E` (sempre com sinal + ícone) |
+
+- **Fontes:** Geist (interface) + Sora (números de destaque).
+- **Desempenho:** desfoque real só na barra de abas. Os cards usam vidro translúcido sem desfoque, que no celular custa quase nada.
+- **Movimento:** um único momento, o líquido subindo e ondulando, com animação na thread de interface. Respeita "reduzir movimento".
+- **Tema claro:** removido por enquanto (o vidro e a luz dependem do fundo escuro). Pode voltar adicionando outra paleta.
 
 ## 8. Próximos passos
 

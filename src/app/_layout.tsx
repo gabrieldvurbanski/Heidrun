@@ -1,44 +1,49 @@
-import '@/global.css';
+import "@/global.css";
 
-import { useEffect } from 'react';
-import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import * as SplashScreen from 'expo-splash-screen';
+import { useEffect } from "react";
 import {
-  PlusJakartaSans_400Regular,
-  PlusJakartaSans_500Medium,
-  PlusJakartaSans_600SemiBold,
-  PlusJakartaSans_700Bold,
-  PlusJakartaSans_800ExtraBold,
-  useFonts,
-} from '@expo-google-fonts/plus-jakarta-sans';
+  DarkTheme,
+  Stack,
+  ThemeProvider as NavigationThemeProvider,
+} from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import * as SplashScreen from "expo-splash-screen";
+import { useFonts } from "expo-font";
+import {
+  Geist_400Regular,
+  Geist_500Medium,
+  Geist_600SemiBold,
+  Geist_700Bold,
+  Geist_800ExtraBold,
+} from "@expo-google-fonts/geist";
+import { Sora_600SemiBold, Sora_700Bold } from "@expo-google-fonts/sora";
 
-import { ThemeProvider, useTheme } from '@/theme/theme-provider';
+import { ThemeProvider } from "@/theme/theme-provider";
+
+// Tema do navegador de telas: escuro e com fundo transparente,
+// para o fundo com brilho âmbar (ThemeProvider) aparecer atrás de todas as telas.
+const navigationTheme = {
+  ...DarkTheme,
+  colors: {
+    ...DarkTheme.colors,
+    background: "transparent",
+    card: "transparent",
+    primary: "#F5C33B",
+  },
+};
 
 // Mantém a tela de abertura até as fontes carregarem (evita "piscar" a fonte do sistema).
 SplashScreen.preventAutoHideAsync();
 
-function AppNavigator() {
-  const { mode, colors } = useTheme();
-
-  return (
-    <>
-      <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="novo-lancamento" options={{ presentation: 'modal' }} />
-      </Stack>
-    </>
-  );
-}
-
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
-    PlusJakartaSans_400Regular,
-    PlusJakartaSans_500Medium,
-    PlusJakartaSans_600SemiBold,
-    PlusJakartaSans_700Bold,
-    PlusJakartaSans_800ExtraBold,
+    Geist_400Regular,
+    Geist_500Medium,
+    Geist_600SemiBold,
+    Geist_700Bold,
+    Geist_800ExtraBold,
+    Sora_600SemiBold,
+    Sora_700Bold,
   });
 
   useEffect(() => {
@@ -49,7 +54,25 @@ export default function RootLayout() {
 
   return (
     <ThemeProvider>
-      <AppNavigator />
+      <NavigationThemeProvider value={navigationTheme}>
+        <StatusBar style="light" />
+        {/* Telas transparentes: o fundo com brilho âmbar vem do ThemeProvider */}
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: "transparent" },
+          }}
+        >
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen
+            name="novo-lancamento"
+            options={{
+              presentation: "modal",
+              contentStyle: { backgroundColor: "#0B0A08" },
+            }}
+          />
+        </Stack>
+      </NavigationThemeProvider>
     </ThemeProvider>
   );
 }
