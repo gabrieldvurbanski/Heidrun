@@ -4,6 +4,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TAB_BAR_SPACE } from './tab-bar';
 
+/** Espaço entre a barra do relógio/bateria e o início do conteúdo (todas as telas usam). */
+export const TOP_GAP = 24;
+
 /**
  * Estrutura padrão de uma tela:
  * - respeita o "notch" e a barra de status (safe area);
@@ -18,7 +21,7 @@ export function Screen({ children }: { children: ReactNode }) {
     <ScrollView
       className="flex-1 bg-transparent"
       contentContainerStyle={{
-        paddingTop: insets.top + 12,
+        paddingTop: insets.top + TOP_GAP,
         paddingBottom: insets.bottom + TAB_BAR_SPACE,
       }}
       showsVerticalScrollIndicator={false}>

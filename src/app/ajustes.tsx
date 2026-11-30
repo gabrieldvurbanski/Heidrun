@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChevronLeft } from 'lucide-react-native';
 
+import { TOP_GAP } from '@/components/screen';
 import { AppText } from '@/components/ui/app-text';
 import { Glass } from '@/components/ui/glass';
 import { IconButton } from '@/components/ui/icon-button';
@@ -48,7 +49,7 @@ export default function SettingsScreen() {
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1">
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 32 }}>
+        contentContainerStyle={{ paddingTop: insets.top + TOP_GAP, paddingBottom: insets.bottom + 32 }}>
         <View className="w-full max-w-[520px] gap-7 self-center px-5">
           <View className="flex-row items-center gap-3">
             <IconButton icon={ChevronLeft} label="Voltar" size="sm" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />

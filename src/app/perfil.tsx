@@ -7,6 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { ChevronLeft } from 'lucide-react-native';
 
+import { TOP_GAP } from '@/components/screen';
 import { AppText } from '@/components/ui/app-text';
 import { Glass } from '@/components/ui/glass';
 import { PrimaryButton } from '@/components/ui/primary-button';
@@ -132,7 +133,7 @@ export default function ProfileScreen() {
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1">
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24 }}>
+        contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + TOP_GAP, paddingBottom: insets.bottom + 24 }}>
         <View className="w-full max-w-[520px] flex-1 gap-7 self-center px-5">
           {/* Topo: voltar + progresso */}
           <View className="flex-row items-center gap-3">

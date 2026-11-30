@@ -7,6 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { X } from 'lucide-react-native';
 
+import { TOP_GAP } from '@/components/screen';
 import { AppText } from '@/components/ui/app-text';
 import { ChipSelect } from '@/components/ui/chip-select';
 import { Glass } from '@/components/ui/glass';
@@ -217,7 +218,7 @@ export default function TransactionFormScreen() {
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1">
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingTop: insets.top + 16, paddingBottom: insets.bottom + 32 }}>
+        contentContainerStyle={{ paddingTop: insets.top + TOP_GAP, paddingBottom: insets.bottom + 32 }}>
         <View className="w-full max-w-[520px] gap-6 self-center px-5">
           <View className="flex-row items-center justify-between">
             <AppText variant="title">{editingId ? 'Editar lançamento' : 'Novo lançamento'}</AppText>

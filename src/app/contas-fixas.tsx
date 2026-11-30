@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChevronLeft, Repeat } from 'lucide-react-native';
 
+import { TOP_GAP } from '@/components/screen';
 import { EmptyState } from '@/components/empty-state';
 import { ErrorState, LoadingState } from '@/components/load-state';
 import { AppText } from '@/components/ui/app-text';
@@ -41,7 +42,7 @@ export default function FixedBillsScreen() {
   const accountName = (id: string) => accounts.data?.find((account) => account.id === id)?.name ?? 'Conta';
 
   return (
-    <ScrollView contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 32 }}>
+    <ScrollView contentContainerStyle={{ paddingTop: insets.top + TOP_GAP, paddingBottom: insets.bottom + 32 }}>
       <View className="w-full max-w-[520px] gap-6 self-center px-5">
         <View className="flex-row items-center gap-3">
           <IconButton icon={ChevronLeft} label="Voltar" size="sm" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
