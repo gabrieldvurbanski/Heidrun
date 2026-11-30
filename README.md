@@ -74,13 +74,25 @@ src/
     auth/           # sessão de login
     finance/        # acesso ao banco (api.ts) e cálculos puros (summaries.ts)
     profile/        # objetivos e orçamento sugerido
-    insights/       # motor de dicas (regras puras + testes) e cards da aba Dicas
+    insights/       # motor de dicas: 5 etapas, regras (orçamento, dívidas, patrimônio) com "por quê" e fonte
     dashboard/      # blocos da tela inicial
     investments/    # caixinhas e aplicações: cálculos (saldo, meta, rendimento) + testes
     cards/          # cartão holográfico (inclina com o dedo, foil "Fragmentos", vira com um toque)
   lib/              # utilitários: supabase, datas, dinheiro, tipos do banco
   theme/            # cores e tema claro/escuro
 ```
+
+## Dicas: de onde vêm
+
+O motor (`src/features/insights/`) olha tudo o que a pessoa registra: gastos, entradas, contas fixas,
+cartões, parcelas, caixinhas e investimentos. Ele descobre em qual de **5 etapas** ela está: mês no azul →
+sem dívidas caras → reserva → objetivos → patrimônio crescendo. Cada dica mostra o **"Por quê?"** e a **fonte**.
+
+- A pesquisa que fundamenta cada regra está em [`docs/pesquisa-dicas.md`](docs/pesquisa-dicas.md).
+- Números de mercado (Selic, juros do cartão, IPCA) ficam em `src/features/insights/references.ts`, com data:
+  **revise a cada 2 ou 3 meses**.
+- O app faz educação financeira, não recomendação de investimento (Resolução CVM 19): nunca indica um
+  produto ou instituição específicos.
 
 ## Design: "Âmbar Líquido" (liquid glass)
 

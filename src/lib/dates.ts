@@ -63,6 +63,11 @@ export function formatMonthShort(iso: string): string {
   return monthShort.format(parseISODate(iso)).replace('.', '');
 }
 
+/** '2027-01-15' -> 'jan/27' */
+export function formatMonthYearShort(iso: string): string {
+  return `${formatMonthShort(iso)}/${iso.slice(2, 4)}`;
+}
+
 /** '2026-11-18' -> '18 de nov' */
 export function formatShortDate(iso: string): string {
   return dayMonth.format(parseISODate(iso)).replace('.', '');

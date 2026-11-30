@@ -3,25 +3,20 @@ import { Pressable, View } from 'react-native';
 import { AppText } from '@/components/ui/app-text';
 import { Glass } from '@/components/ui/glass';
 import type { Investment } from '@/lib/database.types';
-import { formatMonthShort, todayISO } from '@/lib/dates';
+import { formatMonthYearShort, todayISO } from '@/lib/dates';
 import { formatBRL } from '@/lib/money';
 import { useTheme } from '@/theme/theme-provider';
 import { INVESTMENT_KINDS } from './kinds';
 import { goalProgress, type GoalProgress } from './summary';
-
-/** 'jan/27': mês e ano curtos da data da meta. */
-export function shortMonthYear(iso: string): string {
-  return `${formatMonthShort(iso)}/${iso.slice(2, 4)}`;
-}
 
 /** Frase da meta: quanto falta e quanto guardar por mês. */
 export function goalSentence(goal: GoalProgress, targetDate: string | null): string {
   if (goal.reached) return 'Meta atingida!';
   const missing = `Faltam ${formatBRL(goal.remainingCents)}`;
   if (goal.monthlyCents && targetDate) {
-    return `${missing} · guarde ${formatBRL(goal.monthlyCents)}/mês até ${shortMonthYear(targetDate)}`;
+    return `${missing} · guarde ${formatBRL(goal.monthlyCents)}/mês até ${formatMonthYearShort(targetDate)}`;
   }
-  if (targetDate && targetDate < todayISO()) return `${missing} · o prazo (${shortMonthYear(targetDate)}) passou`;
+  if (targetDate && targetDate < todayISO()) return `${missing} · o prazo (${formatMonthYearShort(targetDate)}) passou`;
   return missing;
 }
 

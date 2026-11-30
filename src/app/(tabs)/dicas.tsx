@@ -5,12 +5,13 @@ import { Screen } from '@/components/screen';
 import { AppText } from '@/components/ui/app-text';
 import { friendlyError, useSettings } from '@/features/finance/api';
 import { InsightCard } from '@/features/insights/insight-card';
+import { StageCard } from '@/features/insights/stage-card';
 import { useInsights } from '@/features/insights/use-insights';
 
-/** Dicas, alertas e conquistas, calculados a partir do perfil e dos gastos. */
+/** Dicas, alertas e conquistas: a etapa em que a pessoa está e o que fazer agora. */
 export default function TipsScreen() {
   const settings = useSettings();
-  const { insights, isReady, error, retry } = useInsights();
+  const { insights, stage, isReady, error, retry } = useInsights();
   const name = settings.data?.display_name;
 
   return (
@@ -18,7 +19,8 @@ export default function TipsScreen() {
       <View className="gap-2">
         <AppText variant="title">{name ? `Dicas para você, ${name}` : 'Dicas para você'}</AppText>
         <AppText tone="muted">
-          Baseadas no seu perfil e nos seus gastos. Elas mudam sozinhas conforme você registra.
+          Calculadas com tudo o que você registra: gastos, entradas, cartões, caixinhas e investimentos. Toque em
+          &quot;Por quê?&quot; para ver a explicação e a fonte.
         </AppText>
       </View>
 
@@ -28,6 +30,7 @@ export default function TipsScreen() {
         <LoadingState />
       ) : (
         <View className="gap-3">
+          {stage && <StageCard stage={stage} />}
           {insights.map((insight) => (
             <InsightCard key={insight.id} insight={insight} />
           ))}
@@ -35,7 +38,9 @@ export default function TipsScreen() {
       )}
 
       <AppText variant="caption" tone="muted">
-        As dicas são educação financeira calculada com os seus próprios dados. Não são recomendação de investimento.
+        As dicas são educação financeira calculada com os seus próprios dados, com base em fontes como Banco Central,
+        IBGE e FGC. Não são recomendação de investimento: para indicar produtos específicos, procure um consultor
+        registrado na CVM.
       </AppText>
     </Screen>
   );

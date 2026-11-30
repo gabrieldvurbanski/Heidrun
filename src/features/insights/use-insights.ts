@@ -1,6 +1,7 @@
 import { useCategories, useCreditCards, useFutureCharges, useRecurringRules, useSettings, useTransactionsBetween } from '@/features/finance/api';
+import { useInvestmentMovements, useInvestments } from '@/features/investments/api';
 import { monthEnd, monthStart, todayISO, yearStart } from '@/lib/dates';
-import { buildInsights } from './engine';
+import { buildTipsPlan, type TipsPlan } from './engine';
 
 /** Período buscado pelo painel e pelas dicas (mesma chave de cache, então busca uma vez só). */
 export function dashboardRange(today: string) {
@@ -9,7 +10,7 @@ export function dashboardRange(today: string) {
   return { from: historyStart < thisYear ? historyStart : thisYear, to: monthEnd(today) };
 }
 
-/** Junta perfil + gastos + contas fixas + parcelas e roda o motor de dicas. */
+/** Junta TUDO (perfil, gastos, contas fixas, cartões, parcelas, caixinhas e investimentos) e roda o motor de dicas. */
 export function useInsights() {
   const today = todayISO();
   const { from, to } = dashboardRange(today);
@@ -19,14 +20,19 @@ export function useInsights() {
   const rules = useRecurringRules();
   const future = useFutureCharges(to);
   const cards = useCreditCards();
+  const investments = useInvestments();
+  const movements = useInvestmentMovements();
 
   const queries = [settings, transactions, categories, rules, future, cards];
+  // Caixinhas/investimentos são opcionais: se a busca falhar, as dicas seguem sem eles.
+  const optional = [investments, movements];
   const error = queries.find((query) => query.error)?.error ?? null;
-  const isReady = queries.every((query) => query.data !== undefined);
+  const isReady =
+    queries.every((query) => query.data !== undefined) && optional.every((query) => query.data !== undefined || query.isError);
 
-  const insights =
+  const plan: TipsPlan | null =
     isReady && settings.data
-      ? buildInsights({
+      ? buildTipsPlan({
           today,
           profile: settings.data,
           transactions: transactions.data!,
@@ -34,8 +40,10 @@ export function useInsights() {
           categories: categories.data!,
           rules: rules.data!,
           cards: cards.data!,
+          investments: investments.data ?? [],
+          investmentMovements: movements.data ?? [],
         })
-      : [];
+      : null;
 
-  return { insights, isReady, error, retry: () => queries.forEach((query) => query.refetch()) };
+  return { insights: plan?.insights ?? [], stage: plan?.stage ?? null, isReady, error, retry: () => [...queries, ...optional].forEach((query) => query.refetch()) };
 }

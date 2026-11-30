@@ -10,8 +10,11 @@ export function signedAmount(movement: Pick<InvestmentMovement, 'type' | 'amount
   return movement.type === 'withdraw' ? -movement.amount_cents : movement.amount_cents;
 }
 
+/** Só os campos que os cálculos usam (assim o motor de dicas pode reaproveitar). */
+export type MovementLike = Pick<InvestmentMovement, 'investment_id' | 'type' | 'amount_cents' | 'occurred_on'>;
+
 /** Saldo de cada caixinha/aplicação, pelo id. */
-export function balancesById(movements: InvestmentMovement[]): Map<string, number> {
+export function balancesById(movements: MovementLike[]): Map<string, number> {
   const balances = new Map<string, number>();
   for (const movement of movements) {
     balances.set(movement.investment_id, (balances.get(movement.investment_id) ?? 0) + signedAmount(movement));
@@ -20,7 +23,7 @@ export function balancesById(movements: InvestmentMovement[]): Map<string, numbe
 }
 
 /** Quanto rendeu (ou perdeu) no total: a soma dos ajustes de valor. */
-export function yieldOf(movements: InvestmentMovement[]): number {
+export function yieldOf(movements: MovementLike[]): number {
   return movements.filter((m) => m.type === 'adjust').reduce((sum, m) => sum + m.amount_cents, 0);
 }
 
@@ -34,7 +37,7 @@ export type PortfolioSummary = {
 };
 
 /** Resumo do topo da aba Investimentos. `monthISO` = qualquer dia do mês ('AAAA-MM-DD'). */
-export function summarize(investments: Investment[], movements: InvestmentMovement[], monthISO: string): PortfolioSummary {
+export function summarize(investments: Pick<Investment, 'id'>[], movements: MovementLike[], monthISO: string): PortfolioSummary {
   const active = new Set(investments.map((investment) => investment.id));
   const mine = movements.filter((movement) => active.has(movement.investment_id));
   const month = monthISO.slice(0, 7);
