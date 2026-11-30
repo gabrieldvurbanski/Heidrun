@@ -1,56 +1,64 @@
-# Welcome to your Expo app 👋
+# Finanças — app de controle financeiro pessoal
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+App para registrar entradas e saídas, ver para onde o dinheiro vai e receber dicas de organização.
+Roda no **celular (iOS/Android)** e na **web** a partir de um único código.
 
-## Get started
+![Prévia do painel — modo claro e escuro](docs/preview-dashboard.png)
 
-1. Install dependencies
+> **Status:** Fase 0 concluída (setup + protótipo visual com dados de exemplo).
+> O plano completo está em [`docs/plano.md`](docs/plano.md).
 
-   ```bash
-   npm install
-   ```
+## Como rodar
 
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+Pré-requisito: [Node.js](https://nodejs.org) 20 ou mais novo.
 
 ```bash
-npm run reset-project
+npm install        # instala as dependências (só na primeira vez)
+npx expo start     # inicia o servidor de desenvolvimento
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Depois:
+- **No celular:** instale o app **Expo Go** e escaneie o QR code que aparece no terminal.
+- **No navegador:** aperte `w` no terminal.
 
-### Other setup steps
+## Comandos úteis
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+| Comando | O que faz |
+|---|---|
+| `npx expo start` | Roda o app em modo de desenvolvimento |
+| `npm run typecheck` | Confere os tipos do TypeScript |
+| `npm run lint` | Procura problemas no código |
+| `npm run export:web` | Gera a versão web final na pasta `dist/` |
 
-## Learn more
+## Estrutura de pastas
 
-To learn more about developing your project with Expo, look at the following resources:
+```
+src/
+  app/              # TELAS. Cada arquivo vira uma rota (Expo Router)
+    (tabs)/         # telas com a barra de abas: início, extrato, relatórios, dicas
+    novo-lancamento.tsx
+  components/       # peças reutilizáveis (barra de abas, estrutura de tela...)
+    ui/             # peças básicas: AppText, Card, IconButton, SegmentedControl
+  features/         # blocos de cada área do app (ex.: dashboard/)
+  data/mock.ts      # dados de exemplo (saem na Fase 1)
+  lib/              # funções utilitárias (formatar dinheiro, juntar classes)
+  theme/            # cores e tema claro/escuro
+```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Design: regras rápidas
 
-## Join the community
+- **Cores:** todas vêm de `src/theme/palette.ts`. Para mudar a paleta, altere só esse arquivo.
+- **Amarelo é preenchimento, não texto.** Amarelo sobre branco é ilegível (contraste 1,6:1).
+  Para texto "amarelado" em fundo claro, use `tone="primary"` (um dourado escuro legível).
+- **Use sempre `<AppText>`** em vez de `<Text>`: ele aplica fonte, tamanho e cor do tema.
+- **Fontes:** use `font-sans-bold`, `font-sans-semibold` etc. Não use `font-bold` sozinho,
+  porque no Android isso pode trocar a fonte pela do sistema.
+- **Dinheiro em centavos:** `R$ 12,50` é guardado como `1250`. Formate com `formatBRL()`.
+- **Celular primeiro:** o layout é pensado para 360–430px. Em telas maiores, o conteúdo
+  fica numa coluna central de até 520px.
 
-Join our community of developers creating universal apps.
+## Stack
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+TypeScript · Expo SDK 58 (React Native 0.88) · Expo Router · NativeWind 4 (Tailwind 3) ·
+react-native-svg · lucide-react-native · Plus Jakarta Sans. Próximas fases: Supabase,
+TanStack Query, React Hook Form + Zod.
