@@ -17,7 +17,12 @@ export default function TabsLayout() {
   return (
     <Tabs>
       <BlurTargetView ref={screensRef} style={{ flex: 1 }}>
-        <TabSlot />
+        {/*
+          O TabSlot vem com "flexShrink: 0" (cresce até o tamanho do conteúdo).
+          Na web isso fazia a tela ficar mais alta que o celular e a rolagem não funcionava.
+          `flex: 1` + `minHeight: 0` limita a área das abas à altura da tela.
+        */}
+        <TabSlot style={{ flex: 1, minHeight: 0 }} />
       </BlurTargetView>
       <TabList asChild>
         <FloatingTabBar blurTarget={screensRef}>
