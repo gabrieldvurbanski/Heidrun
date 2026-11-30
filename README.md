@@ -61,7 +61,7 @@ src/
     ajustes.tsx     # perfil, orçamento mensal, contas fixas e sair da conta
     contas-fixas.tsx  # gastos que o app lança sozinho todo mês
     recebimentos.tsx  # salário e entradas (dia fixo ou N-ésimo dia útil)
-    cartoes.tsx       # cartões de crédito: próxima fatura e limite usado
+    cartoes.tsx       # cartões de crédito holográficos: próxima fatura e, no verso, limite e faturas
   components/       # peças reutilizáveis (barra de abas, estrutura de tela...)
     ui/             # peças básicas: AppText, Card, IconButton, SegmentedControl
   features/
@@ -70,6 +70,7 @@ src/
     profile/        # objetivos e orçamento sugerido
     insights/       # motor de dicas (regras puras + testes) e cards da aba Dicas
     dashboard/      # blocos da tela inicial
+    cards/          # cartão holográfico (inclina com o dedo, foil "Fragmentos", vira com um toque)
   lib/              # utilitários: supabase, datas, dinheiro, tipos do banco
   theme/            # cores e tema claro/escuro
 ```
@@ -87,7 +88,12 @@ do líquido é quanto do orçamento ainda resta no mês.
 - **Texto sobre âmbar** (líquido, card de dica): use creme (`#E6DABD`), não cinza. O cinza fica ilegível ali.
 - **Fontes:** Geist na interface (`font-sans-*`), Sora só nos números de destaque (`variant="display"` e `"amount"`).
   Não use `font-bold` sozinho: no Android isso pode trocar a fonte pela do sistema.
-- **Movimento:** um único momento (o líquido sobe e ondula). Respeita "reduzir movimento" do sistema.
+- **Movimento:** um único momento por tela (o líquido sobe e ondula). Respeita "reduzir movimento" do sistema.
+- **Cartões holográficos** (`src/features/cards/holo-card.tsx`): técnica inspirada no "Holographic Business Card"
+  (21st.dev, aakashmehra), recriada em React Native. O cartão inclina até 16° seguindo o dedo, um brilho acompanha
+  o toque e o foil "Fragmentos" (faixa colorida × textura de vidro estilhaçado `assets/brand/foil-fragmentos.png`,
+  gerada para o app) acende só em volta do dedo. Um toque vira o cartão. Arrastar para os lados inclina;
+  arrastar para cima/baixo rola a tela normalmente.
 - **Dinheiro em centavos:** `R$ 12,50` é guardado como `1250`. Formate com `formatBRL()`.
 - **Celular primeiro:** testado em 360 e 390px; em telas maiores, coluna central de até 520px.
 

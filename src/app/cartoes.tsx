@@ -7,15 +7,13 @@ import { EmptyState } from '@/components/empty-state';
 import { ErrorState, LoadingState } from '@/components/load-state';
 import { TOP_GAP } from '@/components/screen';
 import { AppText } from '@/components/ui/app-text';
-import { Glass } from '@/components/ui/glass';
 import { IconButton } from '@/components/ui/icon-button';
 import { PrimaryButton } from '@/components/ui/primary-button';
+import { HoloCard } from '@/features/cards/holo-card';
 import { friendlyError, useArchiveCreditCard, useCreditCards, useOpenCardCharges } from '@/features/finance/api';
 import { cardChargeDate, MAX_CARDS } from '@/features/finance/cards';
 import type { CreditCard } from '@/lib/database.types';
-import { formatShortDate, todayISO } from '@/lib/dates';
-import { formatBRL } from '@/lib/money';
-import { useTheme } from '@/theme/theme-provider';
+import { todayISO } from '@/lib/dates';
 
 function confirmArchive(name: string, onConfirm: () => void) {
   const message = `"${name}" some da lista e do "Pagar com". As compras já registradas continuam no histórico.`;
@@ -47,7 +45,8 @@ export default function CardsScreen() {
           <AppText variant="title">Cartões</AppText>
         </View>
         <AppText tone="muted">
-          Compras no cartão contam no mês em que a fatura vence, que é quando o dinheiro sai de verdade.
+          Compras no cartão contam no mês em que a fatura vence, que é quando o dinheiro sai de verdade. Toque num
+          cartão para ver o verso.
         </AppText>
 
         {cards.error ? (
@@ -95,46 +94,27 @@ type CardSummaryProps = {
 };
 
 function CardSummary({ card, today, charges, onEdit, onArchive }: CardSummaryProps) {
-  const { colors } = useTheme();
+  // Faturas em aberto, agrupadas pelo vencimento.
+  const byDue = new Map<string, number>();
+  for (const charge of charges) byDue.set(charge.charged_on, (byDue.get(charge.charged_on) ?? 0) + charge.amount_cents);
+  const upcoming = [...byDue.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([due, cents]) => ({ due, cents }));
   // Próxima fatura: a que vence primeiro a partir de hoje.
-  const nextDue = charges.map((c) => c.charged_on).sort()[0] ?? cardChargeDate(today, card);
-  const nextBill = charges.filter((c) => c.charged_on === nextDue).reduce((sum, c) => sum + c.amount_cents, 0);
+  const nextDue = upcoming[0]?.due ?? cardChargeDate(today, card);
+  const nextBill = upcoming[0]?.cents ?? 0;
   const used = charges.reduce((sum, c) => sum + c.amount_cents, 0);
-  const usedRatio = card.limit_cents ? Math.min(used / card.limit_cents, 1) : 0;
 
   return (
-    <Glass className="gap-4 p-5">
-      <View className="flex-row items-start justify-between gap-3">
-        <View className="flex-1 gap-0.5">
-          <AppText variant="heading">{card.name}</AppText>
-          <AppText variant="caption" tone="muted">
-            Fecha dia {card.closing_day} · vence dia {card.due_day}
-          </AppText>
-        </View>
-        <CreditCardIcon size={22} color={colors.primary} strokeWidth={1.75} />
-      </View>
-
-      <View className="gap-0.5">
-        <AppText variant="caption" tone="muted">
-          Próxima fatura · vence {formatShortDate(nextDue)}
-        </AppText>
-        <AppText variant="amount">{formatBRL(nextBill)}</AppText>
-      </View>
-
-      {card.limit_cents ? (
-        <View className="gap-1.5">
-          <View className="h-2 overflow-hidden rounded-full bg-white/10">
-            <View
-              className="h-full rounded-full"
-              style={{ width: `${usedRatio * 100}%`, backgroundColor: usedRatio > 0.8 ? colors.expense : colors.primary }}
-            />
-          </View>
-          <AppText variant="caption" tone="muted">
-            Limite usado: {formatBRL(used)} de {formatBRL(card.limit_cents)}
-          </AppText>
-        </View>
-      ) : null}
-
+    <View className="gap-3">
+      <HoloCard
+        name={card.name}
+        closingDay={card.closing_day}
+        dueDay={card.due_day}
+        nextDue={nextDue}
+        nextBillCents={nextBill}
+        usedCents={used}
+        limitCents={card.limit_cents}
+        upcoming={upcoming}
+      />
       <View className="flex-row gap-2">
         <View className="flex-1">
           <PrimaryButton label="Editar" variant="ghost" onPress={onEdit} />
@@ -143,6 +123,6 @@ function CardSummary({ card, today, charges, onEdit, onArchive }: CardSummaryPro
           <PrimaryButton label="Arquivar" variant="danger" onPress={onArchive} />
         </View>
       </View>
-    </Glass>
+    </View>
   );
 }
