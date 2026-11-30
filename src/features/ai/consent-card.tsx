@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Platform, Pressable, ScrollView, View } from 'react-native';
-import { Check, ChevronDown, ChevronUp, ShieldCheck, X } from 'lucide-react-native';
+import { Image, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Check, ChevronDown, ChevronUp, X } from 'lucide-react-native';
 
 import { AppText } from '@/components/ui/app-text';
 import { Glass } from '@/components/ui/glass';
@@ -8,6 +8,8 @@ import { PrimaryButton } from '@/components/ui/primary-button';
 import { useTheme } from '@/theme/theme-provider';
 import { AI_DAILY_LIMIT } from './api';
 import type { AiSummary } from './summary';
+
+const HEIDI_WAVING = require('../../../assets/brand/heidrun-comemorando-360.png');
 
 const SENT = [
   'Renda, orçamento e gastos por categoria (com a média dos últimos meses)',
@@ -29,14 +31,18 @@ export function ConsentCard({ summary, loading, onAccept }: ConsentCardProps) {
 
   return (
     <View className="gap-5">
-      <Glass tint="amber" className="gap-3 p-5">
-        <View className="flex-row items-center gap-2">
-          <ShieldCheck size={18} color={colors.primary} strokeWidth={2} />
-          <AppText variant="heading">Antes de começar</AppText>
-        </View>
-        <AppText style={{ color: '#E6DABD' }}>
-          O assistente usa uma inteligência artificial (Claude, da Anthropic) para responder com base nos seus números.
-          A cada pergunta, o app envia um resumo deles, e só isso.
+      <Glass tint="amber" className="items-center gap-3 p-5">
+        <Image
+          source={HEIDI_WAVING}
+          style={{ width: 132, height: 132, borderRadius: 66 }}
+          accessibilityLabel="A Heidi, cabrinha do Heidrun, segurando uma gota de mel"
+        />
+        <AppText variant="heading" className="text-center">
+          Oi! Eu sou a Heidi
+        </AppText>
+        <AppText style={{ color: '#E6DABD' }} className="text-center">
+          Sou uma inteligência artificial (Claude, da Anthropic) e respondo com base nos seus números. Antes de começar: a
+          cada pergunta, o app me envia um resumo deles, e só isso.
         </AppText>
       </Glass>
 

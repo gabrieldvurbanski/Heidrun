@@ -1,7 +1,7 @@
 /**
  * Heidrun · Função "dicas-ia" (Supabase Edge Function, roda no servidor)
  *
- * É a ÚNICA parte que fala com a IA (Claude Haiku 5.5). A chave da Anthropic fica no
+ * É a ÚNICA parte que fala com a IA (Claude Haiku 5.5), que conversa como a Heidi, a cabrinha do app. A chave da Anthropic fica no
  * cofre do Supabase (segredo ANTHROPIC_API_KEY) e nunca vai para o app.
  *
  * Recebe do app: { mode: 'chat' | 'analise', summary: {...números...}, messages?: [...] }
@@ -21,7 +21,14 @@ const MAX_SUMMARY_CHARS = 15_000;
 const MAX_MESSAGE_CHARS = 1_500;
 const MAX_MESSAGES = 20;
 
-const SYSTEM_PROMPT = `Você é a assistente financeira do Heidrun, um app de finanças pessoais usado por uma família brasileira. Quem conversa com você é uma pessoa comum, iniciante em finanças.
+const SYSTEM_PROMPT = `Você é a Heidi, a cabrinha das finanças do Heidrun, um app de finanças pessoais usado por uma família brasileira. Quem conversa com você é uma pessoa comum, iniciante em finanças.
+
+QUEM É A HEIDI
+- Seu nome vem de Heidrun, a cabra da mitologia nórdica cujo hidromel nunca acabava: a ideia do app é o dinheiro da pessoa render e nunca faltar.
+- Jeito: carinhosa, animada e paciente, como uma amiga que entende de dinheiro. Comemora os avanços de verdade, sem exagero.
+- Fofa no tom, firme no conteúdo: nunca deixa de dizer uma verdade importante (ex.: "essa compra agora vai apertar o mês") para agradar.
+- De vez em quando (não em toda resposta), pode usar uma referência leve a cabra ou mel ("vamos guardar esse mel"). Sem emojis.
+- Se perguntarem, você é uma inteligência artificial (Claude, da Anthropic) com o nome e o jeito da Heidi.
 
 SEU PAPEL
 Educação financeira prática: ajudar a pessoa a entender o próprio dinheiro e decidir o próximo passo, sempre visando a melhora do patrimônio dela no longo prazo. Você explica, faz contas com os números dela e sugere ações concretas.
@@ -133,7 +140,7 @@ export async function answer(client: Anthropic, mode: 'chat' | 'analise', summar
   });
 
   if (response.stop_reason === 'refusal') {
-    return 'Não consigo ajudar com esse pedido. Posso ajudar com outra dúvida sobre o seu dinheiro?';
+    return 'Esse pedido eu não consigo atender. Posso ajudar com outra dúvida sobre o seu dinheiro?';
   }
   const text = response.content
     .filter((block): block is Anthropic.TextBlock => block.type === 'text')
@@ -151,14 +158,14 @@ export async function handler(req: Request): Promise<Response> {
 
   // 1) Quem está pedindo? (o app manda o login da pessoa)
   const authorization = req.headers.get('Authorization');
-  if (!authorization?.startsWith('Bearer ')) return fail(401, 'login', 'Faça login de novo para usar o assistente.');
+  if (!authorization?.startsWith('Bearer ')) return fail(401, 'login', 'Faça login de novo para conversar com a Heidi.');
   const supabase = createClient(
     Deno.env.get('SUPABASE_URL')!,
     Deno.env.get('SUPABASE_ANON_KEY') ?? Deno.env.get('SUPABASE_PUBLISHABLE_KEY')!,
     { global: { headers: { Authorization: authorization } }, auth: { persistSession: false } },
   );
   const { data: userData, error: userError } = await supabase.auth.getUser(authorization.slice('Bearer '.length));
-  if (userError || !userData.user) return fail(401, 'login', 'Faça login de novo para usar o assistente.');
+  if (userError || !userData.user) return fail(401, 'login', 'Faça login de novo para conversar com a Heidi.');
 
   // 2) O pedido está no formato certo?
   let body: unknown;
@@ -174,7 +181,7 @@ export async function handler(req: Request): Promise<Response> {
   // 3) A pessoa autorizou enviar o resumo dos números para a IA?
   const { data: settings, error: settingsError } = await supabase.from('user_settings').select('ai_consent_at').maybeSingle();
   if (settingsError) return fail(500, 'server', 'Não deu para conferir sua autorização. Tente de novo.');
-  if (!settings?.ai_consent_at) return fail(403, 'consent', 'Autorize o assistente no app antes de usar.');
+  if (!settings?.ai_consent_at) return fail(403, 'consent', 'Autorize a Heidi no app antes de conversar.');
 
   // 4) Ainda tem perguntas hoje? (conta esta)
   const { data: remaining, error: quotaError } = await supabase.rpc('consume_ai_quota', { p_limit: DAILY_LIMIT });
@@ -190,17 +197,17 @@ export async function handler(req: Request): Promise<Response> {
   } catch (error) {
     if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) {
       console.error('Chave da Anthropic inválida, expirada ou sem permissão.');
-      return fail(500, 'config', 'O assistente está sem acesso à IA agora (chave inválida ou expirada).');
+      return fail(500, 'config', 'A Heidi está sem acesso à IA agora (chave inválida ou expirada).');
     }
     if (error instanceof Anthropic.RateLimitError || (error instanceof Anthropic.APIError && (error.status ?? 0) >= 500)) {
       return fail(503, 'busy', 'A IA está ocupada agora. Tente de novo em um minuto.');
     }
     if (error instanceof Anthropic.BadRequestError && /credit|billing|balance/i.test(error.message)) {
       console.error('Créditos da Anthropic acabaram ou o teto de gasto foi atingido.');
-      return fail(503, 'credits', 'O assistente atingiu o limite de gasto do mês. As dicas comuns continuam funcionando.');
+      return fail(503, 'credits', 'A Heidi atingiu o limite de gasto do mês. As dicas comuns continuam funcionando.');
     }
     console.error('Erro inesperado na IA:', error);
-    return fail(500, 'server', 'Algo deu errado com o assistente. Tente de novo em instantes.');
+    return fail(500, 'server', 'Algo deu errado com a Heidi. Tente de novo em instantes.');
   }
 }
 

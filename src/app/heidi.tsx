@@ -2,12 +2,14 @@ import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { ArrowUp, Sparkles } from 'lucide-react-native';
+import { router } from 'expo-router';
+import { ArrowUp, ChevronLeft } from 'lucide-react-native';
 
 import { ErrorState, LoadingState } from '@/components/load-state';
-import { ScreenHeader, TOP_GAP } from '@/components/screen';
+import { TOP_GAP } from '@/components/screen';
 import { AppText } from '@/components/ui/app-text';
 import { Glass } from '@/components/ui/glass';
+import { IconButton } from '@/components/ui/icon-button';
 import { PrimaryButton } from '@/components/ui/primary-button';
 import { useSession } from '@/features/auth/session-provider';
 import { AiText } from '@/features/ai/ai-text';
@@ -20,6 +22,7 @@ import {
   type ChatMessage,
 } from '@/features/ai/api';
 import { ConsentCard } from '@/features/ai/consent-card';
+import { HeidiAvatar } from '@/features/ai/heidi-avatar';
 import { buildAiSummary } from '@/features/ai/summary';
 import { friendlyError, useSettings } from '@/features/finance/api';
 import { useInsights } from '@/features/insights/use-insights';
@@ -47,8 +50,8 @@ function errorText(error: unknown): string {
   return error instanceof AssistantError ? error.message : 'Algo deu errado. Tente de novo em instantes.';
 }
 
-/** Assistente de IA: análise do mês + conversa, sempre com base no resumo dos números da pessoa. */
-export default function AssistantScreen() {
+/** Heidi, a cabrinha das finanças (assistente de IA): análise do mês + conversa, com base no resumo dos números. */
+export default function HeidiScreen() {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const { session } = useSession();
@@ -133,7 +136,21 @@ export default function AssistantScreen() {
         onContentSizeChange={() => messages.length && scrollRef.current?.scrollToEnd({ animated: true })}
         contentContainerStyle={{ paddingTop: insets.top + TOP_GAP, paddingBottom: 24 }}>
         <View className="w-full max-w-[520px] gap-6 self-center px-5">
-          <ScreenHeader title="Assistente" />
+          <View className="flex-row items-center gap-3">
+            <IconButton
+              icon={ChevronLeft}
+              label="Voltar"
+              size="sm"
+              onPress={() => (router.canGoBack() ? router.back() : router.replace('/dicas'))}
+            />
+            <HeidiAvatar size={48} thinking={busy} />
+            <View className="flex-1">
+              <AppText variant="title">Heidi</AppText>
+              <AppText variant="caption" tone="muted">
+                sua cabrinha das finanças
+              </AppText>
+            </View>
+          </View>
 
           {error || settings.error ? (
             <ErrorState message={friendlyError(error ?? settings.error)} onRetry={retry} />
@@ -149,9 +166,9 @@ export default function AssistantScreen() {
             <>
               {/* Análise do mês */}
               <Glass tint="amber" className="gap-3 p-5">
-                <View className="flex-row items-center gap-2">
-                  <Sparkles size={16} color={colors.primary} strokeWidth={2.25} />
-                  <AppText variant="heading">Análise de {monthName}</AppText>
+                <View className="flex-row items-center gap-2.5">
+                  <HeidiAvatar size={28} thinking={analysisAsk.isPending} />
+                  <AppText variant="heading">A Heidi analisa {monthName}</AppText>
                 </View>
                 {analysis ? (
                   <>
@@ -177,7 +194,7 @@ export default function AssistantScreen() {
 
               {/* Conversa */}
               <View className="gap-3">
-                <AppText variant="heading">Pergunte</AppText>
+                <AppText variant="heading">Pergunte à Heidi</AppText>
                 {messages.length === 0 && (
                   <View className="flex-row flex-wrap gap-2">
                     {SUGGESTIONS.map((suggestion) => (
@@ -204,18 +221,22 @@ export default function AssistantScreen() {
                       <AppText>{message.content}</AppText>
                     </View>
                   ) : (
-                    <Glass key={index} radius={24} className="max-w-[92%] gap-1 self-start px-4 py-3">
-                      <AppText variant="caption" tone="primary" className="font-sans-semibold">
-                        Heidrun
-                      </AppText>
-                      <AiText text={message.content} />
-                    </Glass>
+                    <View key={index} className="max-w-[94%] flex-row items-end gap-2 self-start">
+                      <HeidiAvatar size={28} />
+                      <Glass radius={24} className="flex-1 gap-1 rounded-bl-md px-4 py-3">
+                        <AppText variant="caption" tone="primary" className="font-sans-semibold">
+                          Heidi
+                        </AppText>
+                        <AiText text={message.content} />
+                      </Glass>
+                    </View>
                   ),
                 )}
                 {ask.isPending && (
-                  <View className="flex-row items-center gap-2 self-start px-1" accessibilityLiveRegion="polite">
+                  <View className="flex-row items-center gap-2 self-start" accessibilityLiveRegion="polite">
+                    <HeidiAvatar size={28} thinking />
+                    <AppText tone="muted">A Heidi está pensando…</AppText>
                     <ActivityIndicator color={colors.primary} size="small" />
-                    <AppText tone="muted">Pensando…</AppText>
                   </View>
                 )}
                 {chatError && (
@@ -226,7 +247,7 @@ export default function AssistantScreen() {
               </View>
 
               <AppText variant="caption" tone="muted">
-                Respostas geradas por IA com base no resumo dos seus números. Podem conter erros: confira os valores antes de
+                A Heidi é uma inteligência artificial e responde com base no resumo dos seus números. Podem conter erros: confira os valores antes de
                 decidir. É educação financeira, não recomendação de investimento.
               </AppText>
             </>
@@ -241,7 +262,7 @@ export default function AssistantScreen() {
               <TextInput
                 value={draft}
                 onChangeText={setDraft}
-                placeholder={left === 0 ? 'Limite de hoje atingido' : 'Pergunte sobre o seu dinheiro…'}
+                placeholder={left === 0 ? 'Limite de hoje atingido' : 'Pergunte à Heidi sobre o seu dinheiro…'}
                 placeholderTextColor="#7D776B"
                 selectionColor={colors.primary}
                 multiline
@@ -255,7 +276,7 @@ export default function AssistantScreen() {
                 onPress={() => send(draft)}
                 disabled={!draft.trim() || busy || left === 0}
                 accessibilityRole="button"
-                accessibilityLabel="Enviar pergunta"
+                accessibilityLabel="Enviar pergunta para a Heidi"
                 className="h-11 w-11 items-center justify-center rounded-full bg-primary active:scale-95"
                 style={{ opacity: !draft.trim() || busy || left === 0 ? 0.4 : 1 }}>
                 <ArrowUp size={20} color={colors.onPrimary} strokeWidth={2.5} />

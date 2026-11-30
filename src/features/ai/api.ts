@@ -1,5 +1,5 @@
 /**
- * Conversa com o assistente de IA, sempre pela função "dicas-ia" do Supabase
+ * Conversa com a Heidi (assistente de IA), sempre pela função "dicas-ia" do Supabase
  * (o app nunca fala com a IA direto e nunca vê a chave).
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -34,12 +34,12 @@ async function ask(body: AskBody): Promise<AskResult> {
       const payload = await error.context.json().catch(() => null);
       if (payload?.message) throw new AssistantError(payload.message, payload.error ?? 'server');
       if (error.context.status === 404) {
-        throw new AssistantError('O assistente ainda não foi publicado no Supabase.', 'missing');
+        throw new AssistantError('A Heidi ainda não foi publicada no Supabase.', 'missing');
       }
     }
-    throw new AssistantError('Sem conexão com o assistente. Confira sua internet e tente de novo.', 'network');
+    throw new AssistantError('Sem conexão com a Heidi. Confira sua internet e tente de novo.', 'network');
   }
-  if (!data?.reply) throw new AssistantError('O assistente não respondeu. Tente de novo.', 'server');
+  if (!data?.reply) throw new AssistantError('A Heidi não respondeu. Tente de novo.', 'server');
   return data;
 }
 

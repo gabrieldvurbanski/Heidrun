@@ -79,13 +79,13 @@ export default function SettingsScreen() {
       </View>
 
       <View className="gap-3">
-        <AppText variant="heading">Assistente de IA</AppText>
+        <AppText variant="heading">Heidi (assistente de IA)</AppText>
         <AppText tone="muted">
           {consentAt
-            ? `Autorizado em ${formatBRDate(consentAt.slice(0, 10))}. A cada pergunta, o app envia um resumo dos seus números (sem nome, e-mail ou descrição dos gastos).`
+            ? `Autorizado em ${formatBRDate(consentAt.slice(0, 10))}. A cada pergunta, o app envia à Heidi um resumo dos seus números (sem nome, e-mail ou descrição dos gastos).`
             : 'Desligado. Ao abrir, o app explica o que é enviado e pede sua autorização.'}
         </AppText>
-        <PrimaryButton label="Abrir assistente" variant="ghost" onPress={() => router.push('/assistente')} />
+        <PrimaryButton label="Conversar com a Heidi" variant="ghost" onPress={() => router.push('/heidi')} />
         {consentAt && session && (
           <PrimaryButton
             label="Revogar autorização"
@@ -94,7 +94,7 @@ export default function SettingsScreen() {
             onPress={() =>
               confirmAction(
                 'Revogar autorização?',
-                'O assistente para de receber o resumo dos seus números. As dicas comuns continuam funcionando.',
+                'A Heidi para de receber o resumo dos seus números. As dicas comuns continuam funcionando.',
                 'Revogar',
                 () => aiConsent.mutate({ userId: session.user.id, allowed: false }),
               )

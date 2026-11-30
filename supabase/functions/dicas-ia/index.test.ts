@@ -124,6 +124,7 @@ Deno.test('chat: usa o Haiku 5.5, manda os dados na 1ª mensagem e devolve só o
     assert.equal(sent.model, 'claude-haiku-5-5');
     assert.equal(sent.output_config.effort, 'low');
     assert.deepEqual(sent.system[0].cache_control, { type: 'ephemeral' });
+    assert.match(sent.system[0].text, /Você é a Heidi/);
     assert.match(sent.system[0].text, /consultor registrado na CVM/);
     assert.match(sent.messages[0].content[0].text, /<dados_financeiros>[\s\S]*"renda_mensal":4000/);
     assert.equal(sent.messages[0].content[1].text, 'Posso comprar uma TV de R$ 2.000?');
@@ -149,7 +150,7 @@ Deno.test('IA recusou: resposta educada em vez de erro', async () => {
   const mock = mockFetch({ anthropicBody: okMessage('', 'refusal') });
   try {
     const res = await handler(post(chat));
-    assert.match((await res.json()).reply, /Não consigo ajudar com esse pedido/);
+    assert.match((await res.json()).reply, /não consigo atender/);
   } finally {
     mock.restore();
   }

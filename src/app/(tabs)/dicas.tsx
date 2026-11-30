@@ -1,6 +1,6 @@
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
-import { ChevronRight, Sparkles } from 'lucide-react-native';
+import { ChevronRight } from 'lucide-react-native';
 
 import { ErrorState, LoadingState } from '@/components/load-state';
 import { Screen } from '@/components/screen';
@@ -8,6 +8,7 @@ import { AppText } from '@/components/ui/app-text';
 import { Glass } from '@/components/ui/glass';
 import { friendlyError, useSettings } from '@/features/finance/api';
 import { InsightCard } from '@/features/insights/insight-card';
+import { HeidiAvatar } from '@/features/ai/heidi-avatar';
 import { StageCard } from '@/features/insights/stage-card';
 import { useTheme } from '@/theme/theme-provider';
 import { useInsights } from '@/features/insights/use-insights';
@@ -30,18 +31,16 @@ export default function TipsScreen() {
       </View>
 
       <Pressable
-        onPress={() => router.push('/assistente')}
+        onPress={() => router.push('/heidi')}
         accessibilityRole="button"
-        accessibilityLabel="Abrir o assistente: tire dúvidas com base nos seus números e peça a análise do mês"
+        accessibilityLabel="Conversar com a Heidi: tire dúvidas com base nos seus números e peça a análise do mês"
         className="active:opacity-80">
         <Glass className="flex-row items-center gap-3 p-4">
-          <Glass tint="amber" radius={999} style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center' }}>
-            <Sparkles size={20} color={colors.primary} strokeWidth={1.9} />
-          </Glass>
+          <HeidiAvatar size={48} />
           <View className="flex-1 gap-0.5">
-            <AppText variant="bodyStrong">Pergunte à assistente</AppText>
+            <AppText variant="bodyStrong">Pergunte à Heidi</AppText>
             <AppText variant="caption" tone="muted">
-              Tire dúvidas com base nos seus números e peça a análise do mês.
+              Sua cabrinha das finanças: tira dúvidas com os seus números e faz a análise do mês.
             </AppText>
           </View>
           <ChevronRight size={20} color={colors.inkMuted} />

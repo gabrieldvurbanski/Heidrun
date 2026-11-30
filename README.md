@@ -66,7 +66,7 @@ src/
     investimento.tsx         # detalhe de uma caixinha/aplicação: saldo, meta e histórico
     investimento-editar.tsx  # criar/editar caixinha ou aplicação
     movimentacao.tsx         # guardar, resgatar ou atualizar o valor (rendimento)
-    assistente.tsx           # assistente de IA: autorização, análise do mês e chat
+    heidi.tsx                # Heidi, a cabrinha das finanças (IA): autorização, análise do mês e chat
     contas-fixas.tsx  # gastos que o app lança sozinho todo mês
     recebimentos.tsx  # salário e entradas (dia fixo ou N-ésimo dia útil)
     cartoes.tsx       # cartões de crédito holográficos: próxima fatura e, no verso, limite e faturas
@@ -78,7 +78,7 @@ src/
     profile/        # objetivos e orçamento sugerido
     insights/       # motor de dicas: 5 etapas, regras (orçamento, dívidas, patrimônio) com "por quê" e fonte
     dashboard/      # blocos da tela inicial
-    ai/             # assistente de IA: resumo enviado (testado), chamada da função, telas
+    ai/             # Heidi (IA): resumo enviado (testado), chamada da função, avatar, telas
     investments/    # caixinhas e aplicações: cálculos (saldo, meta, rendimento) + testes
     cards/          # cartão holográfico (inclina com o dedo, foil "Fragmentos", vira com um toque)
   lib/              # utilitários: supabase, datas, dinheiro, tipos do banco
@@ -97,9 +97,10 @@ sem dívidas caras → reserva → objetivos → patrimônio crescendo. Cada dic
 - O app faz educação financeira, não recomendação de investimento (Resolução CVM 19): nunca indica um
   produto ou instituição específicos.
 
-## Assistente de IA (Claude Haiku 5.5)
+## Heidi, a cabrinha das finanças (IA com Claude Haiku 5.5)
 
-Chat e análise do mês na aba Dicas (`src/app/assistente.tsx`). Como funciona:
+A Heidi (apelido de Heidrun) conversa e faz a análise do mês na aba Dicas (`src/app/heidi.tsx`).
+Avatar: `assets/brand/heidi-avatar.png` (recorte da mascote). Como funciona:
 
 - O app monta um **resumo só com números** (`src/features/ai/summary.ts`): sem nome, e-mail, aniversário,
   descrição dos gastos ou nome dos cartões. A tela de autorização mostra exatamente esse JSON.

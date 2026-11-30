@@ -1,5 +1,5 @@
 -- =====================================================================
--- Heidrun · Agente de dicas com IA
+-- Heidrun · Heidi, a cabrinha das finanças (agente de dicas com IA)
 --
 -- 1) Autorização: cada pessoa autoriza, no próprio app, o envio do RESUMO
 --    dos seus números para a IA. Sem isso, a função do servidor recusa.
@@ -41,7 +41,7 @@ declare
   used int;
 begin
   if uid is null then
-    raise exception 'Faça login para usar o assistente.';
+    raise exception 'Faça login para conversar com a Heidi.';
   end if;
   if p_limit is null or p_limit < 1 then
     return -1;
