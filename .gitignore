@@ -47,3 +47,7 @@ example
 
 # Deno (usado só para testar as funções do Supabase)
 deno.lock
+
+# Supabase CLI (arquivos locais do "supabase link")
+supabase/.temp/
+supabase/.branches/
