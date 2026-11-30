@@ -85,6 +85,9 @@ function RootNavigator() {
             contentStyle: { backgroundColor: "#0B0A08" },
           }}
         />
+        <Stack.Screen name="transacoes" />
+        <Stack.Screen name="relatorios" />
+        <Stack.Screen name="orcamento" />
         <Stack.Screen name="ajustes" />
         <Stack.Screen name="contas-fixas" />
         <Stack.Screen name="cartoes" />

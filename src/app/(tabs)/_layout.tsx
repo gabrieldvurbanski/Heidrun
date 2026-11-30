@@ -2,14 +2,14 @@ import { useEffect, useRef, type ComponentRef } from 'react';
 import type { View } from 'react-native';
 import { BlurTargetView } from 'expo-blur';
 import { TabList, TabSlot, TabTrigger, Tabs } from 'expo-router/ui';
-import { ChartPie, House, Lightbulb, ReceiptText } from 'lucide-react-native';
+import { House, Lightbulb } from 'lucide-react-native';
 
 import { FloatingTabBar, NewEntryButton, TabBarButton } from '@/components/tab-bar';
 import { useMaterializeRecurring } from '@/features/finance/api';
 
 /**
- * Abas principais. Cada <TabTrigger> aponta para um arquivo desta pasta:
- * index.tsx, transacoes.tsx, relatorios.tsx e dicas.tsx.
+ * Abas principais: Início e Dicas, com o "+" no meio.
+ * Extrato, Relatórios e o resto ficam nos atalhos da tela inicial.
  */
 export default function TabsLayout() {
   // Marca o conteúdo das telas como "alvo" do desfoque da barra (exigência do Android).
@@ -34,13 +34,7 @@ export default function TabsLayout() {
           <TabTrigger name="index" href="/" asChild>
             <TabBarButton icon={House} label="Início" />
           </TabTrigger>
-          <TabTrigger name="transacoes" href="/transacoes" asChild>
-            <TabBarButton icon={ReceiptText} label="Extrato" />
-          </TabTrigger>
           <NewEntryButton />
-          <TabTrigger name="relatorios" href="/relatorios" asChild>
-            <TabBarButton icon={ChartPie} label="Relatórios" />
-          </TabTrigger>
           <TabTrigger name="dicas" href="/dicas" asChild>
             <TabBarButton icon={Lightbulb} label="Dicas" />
           </TabTrigger>

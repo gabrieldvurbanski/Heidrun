@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight, ReceiptText } from 'lucide-react-native';
 
 import { EmptyState } from '@/components/empty-state';
 import { ErrorState, LoadingState } from '@/components/load-state';
-import { Screen } from '@/components/screen';
+import { Screen, ScreenHeader } from '@/components/screen';
 import { AppText } from '@/components/ui/app-text';
 import { Glass } from '@/components/ui/glass';
 import { IconButton } from '@/components/ui/icon-button';
@@ -63,8 +63,8 @@ export default function StatementScreen() {
   const monthTitle = `${formatMonthName(month)}${year !== currentMonth.slice(0, 4) ? ` de ${year}` : ''}`;
 
   return (
-    <Screen>
-      <AppText variant="title">Extrato</AppText>
+    <Screen stacked>
+      <ScreenHeader title="Extrato" />
 
       <View className="flex-row items-center justify-between">
         <IconButton icon={ChevronLeft} label="Mês anterior" size="sm" onPress={() => setMonth(monthStart(month, -1))} />

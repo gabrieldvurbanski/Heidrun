@@ -54,11 +54,14 @@ supabase/
   migrations/       # SQL do banco: tabelas, regras de segurança (RLS), dados iniciais
 src/
   app/              # TELAS. Cada arquivo vira uma rota (Expo Router)
-    (tabs)/         # telas com a barra de abas: início, extrato, relatórios, dicas
+    (tabs)/         # telas com a barra de abas: Início e Dicas (com o "+" no meio)
     entrar.tsx      # login / criar conta (única tela acessível sem login)
     perfil.tsx      # "Vamos nos conhecer": perfil obrigatório no primeiro acesso
     novo-lancamento.tsx  # criar, editar e apagar lançamento
-    ajustes.tsx     # perfil, orçamento mensal, contas fixas e sair da conta
+    transacoes.tsx  # extrato do mês (aberto pelos atalhos da tela inicial)
+    relatorios.tsx  # relatórios (em breve)
+    orcamento.tsx   # orçamento mensal, com sugestão de 80% da renda
+    ajustes.tsx     # Configurações: perfil, atalhos de cadastro e sair da conta
     contas-fixas.tsx  # gastos que o app lança sozinho todo mês
     recebimentos.tsx  # salário e entradas (dia fixo ou N-ésimo dia útil)
     cartoes.tsx       # cartões de crédito holográficos: próxima fatura e, no verso, limite e faturas

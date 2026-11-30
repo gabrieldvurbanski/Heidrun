@@ -1,13 +1,12 @@
 import { ChartPie } from 'lucide-react-native';
 
 import { EmptyState } from '@/components/empty-state';
-import { Screen } from '@/components/screen';
-import { AppText } from '@/components/ui/app-text';
+import { Screen, ScreenHeader } from '@/components/screen';
 
 export default function RelatoriosScreen() {
   return (
-    <Screen>
-      <AppText variant="title">Relatórios</AppText>
+    <Screen stacked>
+      <ScreenHeader title="Relatórios" />
       <EmptyState
         icon={ChartPie}
         title="Relatórios detalhados"

@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChevronLeft } from 'lucide-react-native';
@@ -10,50 +9,24 @@ import { Glass } from '@/components/ui/glass';
 import { IconButton } from '@/components/ui/icon-button';
 import { PrimaryButton } from '@/components/ui/primary-button';
 import { useSession } from '@/features/auth/session-provider';
-import { friendlyError, useSaveBudget, useSettings } from '@/features/finance/api';
+import { useSettings } from '@/features/finance/api';
 import { GOALS } from '@/features/profile/goals';
 import { formatBRDate } from '@/lib/dates';
-import { centsFromDigits, formatBRL } from '@/lib/money';
+import { formatBRL } from '@/lib/money';
 import { supabase } from '@/lib/supabase';
-import { useTheme } from '@/theme/theme-provider';
 
-/** Ajustes: orçamento mensal e conta. */
+/** Configurações: perfil, atalhos de cadastro (orçamento, recebimentos, cartões, contas fixas) e conta. */
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
-  const { colors } = useTheme();
   const { session } = useSession();
   const settings = useSettings();
-  const saveBudget = useSaveBudget();
-
-  const savedBudget = settings.data?.monthly_budget_cents ?? 0;
-  // Rascunho: `null` = a pessoa ainda não editou, então mostramos o valor salvo.
-  const [draftCents, setDraftCents] = useState<number | null>(null);
-  const budgetCents = draftCents ?? savedBudget;
-  const [saved, setSaved] = useState(false);
-
-  const onSave = () => {
-    if (!session) return;
-    setSaved(false);
-    saveBudget.mutate(
-      { userId: session.user.id, cents: budgetCents > 0 ? budgetCents : null },
-      {
-        onSuccess: () => {
-          setDraftCents(null);
-          setSaved(true);
-        },
-      },
-    );
-  };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1">
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingTop: insets.top + TOP_GAP, paddingBottom: insets.bottom + 32 }}>
+    <ScrollView contentContainerStyle={{ paddingTop: insets.top + TOP_GAP, paddingBottom: insets.bottom + 32 }}>
         <View className="w-full max-w-[520px] gap-7 self-center px-5">
           <View className="flex-row items-center gap-3">
             <IconButton icon={ChevronLeft} label="Voltar" size="sm" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
-            <AppText variant="title">Ajustes</AppText>
+            <AppText variant="title">Configurações</AppText>
           </View>
 
           <View className="gap-3">
@@ -84,38 +57,11 @@ export default function SettingsScreen() {
           <View className="gap-3">
             <AppText variant="heading">Orçamento do mês</AppText>
             <AppText tone="muted">
-              O máximo que você quer gastar por mês. É ele que enche o reservatório da tela inicial. Deixe zerado para não usar.
+              {settings.data?.monthly_budget_cents
+                ? `Você definiu ${formatBRL(settings.data.monthly_budget_cents)} por mês.`
+                : 'Ainda sem orçamento. Ele enche o reservatório da tela inicial.'}
             </AppText>
-            <Glass tint="amber" radius={24} className="gap-1 px-5 py-4">
-              <AppText variant="label" style={{ color: '#E6DABD' }}>
-                Limite mensal
-              </AppText>
-              <TextInput
-                value={formatBRL(budgetCents)}
-                onChangeText={(text) => {
-                  setDraftCents(centsFromDigits(text));
-                  setSaved(false);
-                }}
-                keyboardType="number-pad"
-                selectionColor={colors.primary}
-                accessibilityLabel="Limite mensal"
-                editable={!settings.isPending}
-                className="font-display-bold text-[34px] leading-[42px] text-ink"
-                style={{ outlineStyle: 'none' } as object}
-              />
-            </Glass>
-            {saveBudget.error && <AppText tone="expense">{friendlyError(saveBudget.error)}</AppText>}
-            {saved && (
-              <AppText tone="income" accessibilityLiveRegion="polite">
-                Orçamento salvo.
-              </AppText>
-            )}
-            <PrimaryButton
-              label="Salvar orçamento"
-              onPress={onSave}
-              loading={saveBudget.isPending}
-              disabled={settings.isPending || budgetCents === savedBudget}
-            />
+            <PrimaryButton label="Ver orçamento" variant="ghost" onPress={() => router.push('/orcamento')} />
           </View>
 
           <View className="gap-3">
@@ -149,8 +95,7 @@ export default function SettingsScreen() {
             <PrimaryButton label="Sair da conta" variant="danger" onPress={() => supabase.auth.signOut()} />
           </View>
         </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+    </ScrollView>
   );
 }
 
