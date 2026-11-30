@@ -2,6 +2,7 @@
  * Regras de ORÇAMENTO: o mês, as categorias, as contas fixas e a renda.
  * Etapa 1 (fechar o mês no azul) mora quase toda aqui.
  */
+import { categoryLimitProgress } from '@/features/budget/category-limits';
 import { occurrenceIn } from '@/features/finance/cards';
 import { daysLeftInMonth, formatShortDate, monthEnd, monthStart, parseISODate } from '@/lib/dates';
 import { formatBRLWhole as brl, formatPercent } from '@/lib/money';
@@ -48,11 +49,39 @@ export const spendingOverIncome: Rule = (_, c) => {
     source: SOURCES.bcbCaderno };
 };
 
-/** Categoria que já passou da média dos últimos meses. */
+/**
+ * Limites por categoria: estourou, ou está perto (80%+ ou no ritmo de passar).
+ * Mostra no máximo 2, das mais apertadas.
+ */
+export const categoryLimits: Rule = (input, c) => {
+  const daysLeft = daysLeftInMonth(input.today);
+  const action = { label: 'Ver limites', href: '/orcamento' };
+  const why =
+    'Um limite por categoria quebra o orçamento em pedaços fáceis de acompanhar: em vez de descobrir no fim do mês que estourou, você vê qual parte está apertando e ajusta a tempo.';
+  return categoryLimitProgress(c.monthItems, input.categories, input.today)
+    .filter((p) => p.status !== 'ok')
+    .slice(0, 2)
+    .map((p): Insight => {
+      if (p.status === 'estourou') {
+        return { id: `limit-${p.id}`, kind: 'alert', priority: 92, action, why,
+          title: `${p.name} passou do limite`,
+          body: `${brl(p.spentCents)} de ${brl(p.limitCents)} em ${c.monthName} (${brl(p.spentCents - p.limitCents)} acima). Até o fim do mês, segure o que dá nessa categoria.` };
+      }
+      const perDay = Math.floor(p.remainingCents / daysLeft);
+      return { id: `limit-${p.id}`, kind: 'alert', priority: 76, action, why,
+        title: p.ratio >= 0.8 ? `${p.name}: ${formatPercent(p.ratio)} do limite usado` : `${p.name} vai passar do limite no ritmo atual`,
+        body: p.ratio >= 0.8
+          ? `Restam ${brl(p.remainingCents)} de ${brl(p.limitCents)} para ${daysLeft} ${daysLeft === 1 ? 'dia' : 'dias'}: cerca de ${brl(perDay)} por dia.`
+          : `Já foram ${brl(p.spentCents)} de ${brl(p.limitCents)}. Nesse ritmo, o mês fecha em ${brl(p.projectedCents)}. Para caber, dá até ${brl(perDay)} por dia.` };
+    });
+};
+
+/** Categoria que já passou da média dos últimos meses (as que têm limite ficam com a regra de limites). */
 export const categorySpike: Rule = (input, c) => {
   if (!c.previousMonths.length) return null;
   const monthSoFar = c.monthItems.filter((t) => t.charged_on <= input.today);
   return input.categories
+    .filter((category) => !category.monthly_limit_cents)
     .map((category) => {
       const inCategory = (items: Movement[]) => sumExpenses(items.filter((t) => t.category_id === category.id));
       return { category, now: inCategory(monthSoFar), avg: c.average(inCategory) ?? 0 };

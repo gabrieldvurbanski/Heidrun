@@ -5,6 +5,8 @@ import { ChevronRight } from 'lucide-react-native';
 import { ErrorState, LoadingState } from '@/components/load-state';
 import { Screen } from '@/components/screen';
 import { AppText } from '@/components/ui/app-text';
+import { categoryLimitProgress } from '@/features/budget/category-limits';
+import { LimitsCard } from '@/features/budget/limits-card';
 import { BirthdayCard } from '@/features/dashboard/birthday-card';
 import { CategoryDonut } from '@/features/dashboard/category-donut';
 import { DashboardHeader } from '@/features/dashboard/dashboard-header';
@@ -116,6 +118,7 @@ export default function DashboardScreen() {
           )}
         </View>
       )}
+      <LimitsCard progress={categoryLimitProgress(monthItems, categories.data, today)} />
       <SpendingHistory data={spendingHistory(all, today)} />
       <CategoryDonut monthSlices={monthSlices} yearSlices={yearSlices} />
       <RecentTransactions transactions={all.slice(0, 4)} categoryName={categoryName} />

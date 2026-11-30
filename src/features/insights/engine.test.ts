@@ -225,3 +225,31 @@ describe('motor de dicas', () => {
     });
   });
 });
+
+describe('limites por categoria', () => {
+  const withLimits = (mercado: number | null, rest: number | null = null) =>
+    categories.map((c) => ({ ...c, type: 'expense' as const, monthly_limit_cents: c.id === 'mercado' ? mercado : c.id === 'rest' ? rest : null }));
+
+  it('categoria que estourou o limite vira alerta com link para os limites', () => {
+    const input = base({ categories: withLimits(80000), transactions: [...history, tx(90000, '2026-11-10')] });
+    expect(find(input, 'limit-mercado')).toMatchObject({
+      kind: 'alert',
+      title: 'Mercado passou do limite',
+      action: { href: '/orcamento' },
+    });
+    expect(find(input, 'limit-mercado')?.body).toContain('acima');
+  });
+
+  it('perto do limite: diz quanto resta por dia', () => {
+    const insight = find(base({ categories: withLimits(100000), transactions: [...history, tx(85000, '2026-11-10')] }), 'limit-mercado');
+    expect(insight?.title).toBe('Mercado: 85% do limite usado');
+    expect(insight?.body).toMatch(/Restam R\$\s150 de R\$\s1\.000 para 13 dias/);
+  });
+
+  it('folgado: nenhum alerta; e quem tem limite não recebe também o alerta de "passou da média"', () => {
+    expect(find(base({ categories: withLimits(500000), transactions: [...history, tx(20000, '2026-11-10')] }), 'limit-mercado')).toBeUndefined();
+    const spiking = [...history, tx(160000, '2026-11-10')]; // bem acima da média de R$ 1.000
+    expect(find(base({ transactions: spiking }), 'spike-mercado')).toBeDefined();
+    expect(find(base({ categories: withLimits(500000), transactions: spiking }), 'spike-mercado')).toBeUndefined();
+  });
+});

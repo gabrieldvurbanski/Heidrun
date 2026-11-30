@@ -33,12 +33,22 @@ export function buildAiSummary(input: InsightInput, plan: TipsPlan, names?: Acti
   const byCategory = input.categories
     .map((category) => {
       const inCategory = (items: Movement[]) => sumExpenses(items.filter((t) => t.category_id === category.id));
-      return { categoria: category.name, no_mes: inCategory(monthSoFar), media_3_meses: c.average(inCategory) ?? 0 };
+      return {
+        categoria: category.name,
+        no_mes: inCategory(monthSoFar),
+        media_3_meses: c.average(inCategory) ?? 0,
+        limite_mensal: category.monthly_limit_cents ?? null,
+      };
     })
-    .filter((row) => row.no_mes > 0 || row.media_3_meses > 0)
+    .filter((row) => row.no_mes > 0 || row.media_3_meses > 0 || row.limite_mensal)
     .sort((a, b) => b.no_mes - a.no_mes || b.media_3_meses - a.media_3_meses)
     .slice(0, 12)
-    .map((row) => ({ ...row, no_mes: reais(row.no_mes), media_3_meses: reais(row.media_3_meses) }));
+    .map((row) => ({
+      ...row,
+      no_mes: reais(row.no_mes),
+      media_3_meses: reais(row.media_3_meses),
+      limite_mensal: reaisOrNull(row.limite_mensal),
+    }));
 
   const incomeThisMonth = monthSoFar.filter((t) => t.type === 'income').reduce((sum, t) => sum + t.amount_cents, 0);
   const installmentsAhead = input.futureInstallments

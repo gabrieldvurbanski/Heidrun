@@ -60,7 +60,7 @@ describe('resumo enviado para a IA', () => {
   it('leva os números em reais, com as categorias e a etapa', () => {
     expect(summary.renda_mensal).toBe(5000);
     expect(summary.mes_atual.gasto_ate_hoje).toBe(1500.5);
-    expect(summary.gastos_por_categoria[0]).toEqual({ categoria: 'Moradia', no_mes: 1200.5, media_3_meses: 2500 });
+    expect(summary.gastos_por_categoria[0]).toEqual({ categoria: 'Moradia', no_mes: 1200.5, media_3_meses: 2500, limite_mensal: null });
     expect(summary.etapa.numero).toBe(buildTipsPlan(input).stage.step);
     expect(summary.objetivos_do_perfil).toEqual(['Montar uma reserva para imprevistos']);
   });

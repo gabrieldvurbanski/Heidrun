@@ -25,10 +25,13 @@ import {
   useDeleteTransaction,
   useSaveTransaction,
   useTransaction,
+  useTransactionsBetween,
 } from '@/features/finance/api';
+import { previewWithExpense } from '@/features/budget/category-limits';
+import { StatusTag } from '@/features/budget/limit-bar';
 import { cardChargeDate } from '@/features/finance/cards';
 import { MAX_INSTALLMENTS, MIN_INSTALLMENTS, splitInstallments } from '@/features/finance/installments';
-import { addDays, dayOf, formatBRDate, formatShortDate, parseBRDate, todayISO } from '@/lib/dates';
+import { addDays, dayOf, formatBRDate, formatMonthName, formatShortDate, monthEnd, monthStart, parseBRDate, todayISO } from '@/lib/dates';
 import { uuidV4 } from '@/lib/uuid';
 import { centsFromDigits, formatBRL } from '@/lib/money';
 import { useTheme } from '@/theme/theme-provider';
@@ -130,6 +133,7 @@ export default function TransactionFormScreen() {
   const repeat = useWatch({ control, name: 'repeat' });
   const amountCents = useWatch({ control, name: 'amountCents' });
   const installmentCount = Number(useWatch({ control, name: 'installmentCount' })) || 0;
+  const categoryId = useWatch({ control, name: 'categoryId' });
 
   // Conta padrão: a primeira da lista (só para lançamentos novos).
   const firstAccountId = accounts.data?.[0]?.id;
@@ -228,9 +232,25 @@ export default function TransactionFormScreen() {
     dateChoice === 'today' ? todayISO() : dateChoice === 'yesterday' ? addDays(todayISO(), -1) : parseBRDate(customDate);
   const billPreview = selectedCard && chosenDate ? cardChargeDate(chosenDate, selectedCard) : null;
   const isSaving = save.isPending || createRule.isPending || createInstallments.isPending;
+
+  // Limite da categoria: como fica o mês em que este gasto será cobrado (no cartão, o da fatura).
+  const chargeMonth = monthStart(billPreview ?? chosenDate ?? todayISO());
+  const chargeMonthItems = useTransactionsBetween(chargeMonth, monthEnd(chargeMonth));
+  const limitCategory =
+    type === 'expense' ? categories.data?.find((category) => category.id === categoryId && category.monthly_limit_cents) : undefined;
   const installmentPreview =
     repeat === 'installments' && installmentCount >= MIN_INSTALLMENTS && amountCents > 0
       ? splitInstallments(amountCents, Math.min(installmentCount, MAX_INSTALLMENTS), todayISO())
+      : null;
+  const limitPreview =
+    limitCategory?.monthly_limit_cents && chargeMonthItems.data
+      ? previewWithExpense(
+          limitCategory.monthly_limit_cents,
+          chargeMonthItems.data
+            .filter((t) => t.type === 'expense' && t.category_id === limitCategory.id && t.id !== editingId)
+            .reduce((sum, t) => sum + t.amount_cents, 0),
+          installmentPreview?.[0]?.amountCents ?? amountCents,
+        )
       : null;
 
   return (
@@ -379,6 +399,20 @@ export default function TransactionFormScreen() {
                   />
                 )}
               />
+              {limitCategory?.monthly_limit_cents && limitPreview && (
+                <View className="gap-1" accessibilityLiveRegion="polite">
+                  <StatusTag
+                    status={limitPreview.status}
+                    label={{ ok: 'Dentro do limite', atencao: 'Perto do limite', estourou: 'Vai estourar o limite' }[limitPreview.status]}
+                  />
+                  <AppText variant="caption" tone="muted">
+                    {limitCategory.name} em {formatMonthName(chargeMonth).toLowerCase()}:{' '}
+                    {amountCents > 0 ? 'com este gasto, ' : ''}
+                    {formatBRL(limitPreview.afterCents)} de {formatBRL(limitCategory.monthly_limit_cents)}
+                    {limitPreview.overCents > 0 ? ` (${formatBRL(limitPreview.overCents)} acima do limite).` : '.'}
+                  </AppText>
+                </View>
+              )}
 
               <Controller
                 control={control}

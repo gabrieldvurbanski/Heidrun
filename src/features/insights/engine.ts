@@ -23,7 +23,7 @@ export type { Stage } from './stage';
 
 const RULES: Rule[] = [
   // Orçamento
-  budget.budgetOver, budget.spendingOverIncome, budget.budgetPace, budget.gettingStarted, budget.categorySpike,
+  budget.budgetOver, budget.spendingOverIncome, budget.budgetPace, budget.gettingStarted, budget.categoryLimits, budget.categorySpike,
   budget.fixedCosts, budget.purchaseGoal, budget.nextIncome, budget.fiftyThirtyTwenty, budget.noFixedCosts,
   budget.onTrack, budget.organizeHome,
   // Dívidas

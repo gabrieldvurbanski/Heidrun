@@ -7,18 +7,25 @@ import { AppText } from '@/components/ui/app-text';
 import { Glass } from '@/components/ui/glass';
 import { PrimaryButton } from '@/components/ui/primary-button';
 import { useSession } from '@/features/auth/session-provider';
-import { friendlyError, useSaveBudget, useSettings } from '@/features/finance/api';
+import { ErrorState, LoadingState } from '@/components/load-state';
+import { LimitsEditor } from '@/features/budget/limits-editor';
+import { friendlyError, useCategories, useSaveBudget, useSettings, useTransactionsBetween } from '@/features/finance/api';
+import { monthEnd, monthStart, todayISO } from '@/lib/dates';
 import { suggestedBudgetCents } from '@/features/profile/goals';
 import { centsFromDigits, formatBRL } from '@/lib/money';
 import { useTheme } from '@/theme/theme-provider';
 
-/** Orçamento: o máximo que a pessoa quer gastar por mês. */
+/** Orçamento: o máximo que a pessoa quer gastar por mês e os limites por categoria. */
 export default function BudgetScreen() {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const { session } = useSession();
   const settings = useSettings();
   const saveBudget = useSaveBudget();
+  const today = todayISO();
+  // Mês atual (progresso) + 3 anteriores (sugestão de limite pela média).
+  const transactions = useTransactionsBetween(monthStart(today, -3), monthEnd(today));
+  const categories = useCategories();
 
   const savedBudget = settings.data?.monthly_budget_cents ?? 0;
   // Rascunho: `null` = a pessoa ainda não editou, então mostramos o valor salvo.
@@ -94,6 +101,28 @@ export default function BudgetScreen() {
               loading={saveBudget.isPending}
               disabled={settings.isPending || budgetCents === savedBudget}
             />
+          </View>
+
+          <View className="gap-3">
+            <AppText variant="heading">Limites por categoria</AppText>
+            {transactions.error || categories.error ? (
+              <ErrorState
+                message={friendlyError(transactions.error ?? categories.error)}
+                onRetry={() => {
+                  transactions.refetch();
+                  categories.refetch();
+                }}
+              />
+            ) : !transactions.data || !categories.data ? (
+              <LoadingState />
+            ) : (
+              <LimitsEditor
+                categories={categories.data}
+                transactions={transactions.data}
+                budgetCents={settings.data?.monthly_budget_cents ?? null}
+                today={today}
+              />
+            )}
           </View>
         </View>
       </ScrollView>

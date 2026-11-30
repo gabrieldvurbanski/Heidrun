@@ -124,6 +124,17 @@ export function useSaveBudget() {
   });
 }
 
+/** Define (ou tira, com null) o limite mensal de uma categoria de gasto. */
+export function useSaveCategoryLimit() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ categoryId, cents }: { categoryId: string; cents: number | null }) => {
+      unwrap(await supabase.from('categories').update({ monthly_limit_cents: cents }).eq('id', categoryId));
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.categories }),
+  });
+}
+
 export type ProfileInput = Pick<
   UserSettings,
   | 'display_name'

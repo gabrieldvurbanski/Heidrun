@@ -46,7 +46,8 @@ export type InsightInput = {
   /** Gastos cobrados DEPOIS deste mês (parcelas e faturas de cartão). */
   futureInstallments: (Pick<Transaction, 'amount_cents' | 'charged_on' | 'installment_group_id'> &
     Partial<Pick<Transaction, 'credit_card_id'>>)[];
-  categories: Pick<Category, 'id' | 'name' | 'budget_group'>[];
+  /** Categorias (com o limite mensal, se a pessoa definiu um). */
+  categories: (Pick<Category, 'id' | 'name' | 'budget_group'> & Partial<Pick<Category, 'type' | 'monthly_limit_cents'>>)[];
   rules: Pick<
     RecurringRule,
     'id' | 'type' | 'amount_cents' | 'description' | 'day_of_month' | 'business_day' | 'credit_card_id' | 'starts_on' | 'ends_on' | 'generated_through'

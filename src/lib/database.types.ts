@@ -62,6 +62,8 @@ export type Category = {
   budget_group: BudgetGroup | null;
   icon: string;
   sort_order: number;
+  /** Limite de gasto por mês nesta categoria (só categorias de gasto). null = sem limite. */
+  monthly_limit_cents: number | null;
   archived_at: string | null;
   created_at: string;
 };
