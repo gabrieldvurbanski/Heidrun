@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -61,6 +61,13 @@ export default function SignInScreen() {
         contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + 48, paddingBottom: insets.bottom + 24 }}>
         <View className="w-full max-w-[440px] flex-1 justify-center gap-8 self-center px-5">
           <View className="gap-2">
+            {/* A mascote: Heidrun, a cabra do hidromel que nunca acaba */}
+            <Image
+              source={require('@/assets/brand/heidrun-mascote-360.png')}
+              accessibilityIgnoresInvertColors
+              accessible={false}
+              style={{ width: 96, height: 96, borderRadius: 26, marginBottom: 12, boxShadow: '0 12px 32px rgba(245, 166, 35, 0.25)' }}
+            />
             <AppText variant="display">Heidrun</AppText>
             <AppText tone="muted">Saiba quanto ainda pode gastar no mês, sem planilha.</AppText>
           </View>

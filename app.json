@@ -7,21 +7,23 @@
     "icon": "./assets/images/icon.png",
     "scheme": "heidrun",
     "userInterfaceStyle": "dark",
-    "ios": {
-      "icon": "./assets/expo.icon"
-    },
+    "ios": {},
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#F5C33B",
+        "backgroundColor": "#F2B233",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "backgroundImage": "./assets/images/android-icon-background.png"
       },
       "predictiveBackGestureEnabled": false
     },
     "web": {
       "output": "single",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/images/favicon.png",
+      "lang": "pt-BR",
+      "name": "Heidrun",
+      "shortName": "Heidrun",
+      "themeColor": "#0B0A08",
+      "backgroundColor": "#0B0A08"
     },
     "plugins": [
       "expo-router",
@@ -30,7 +32,7 @@
         {
           "backgroundColor": "#0B0A08",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 120
         }
       ]
     ],
