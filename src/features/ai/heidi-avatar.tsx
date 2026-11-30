@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Image } from 'react-native';
 import Animated, {
   Easing,
@@ -7,6 +7,8 @@ import Animated, {
   useReducedMotion,
   useSharedValue,
   withRepeat,
+  withSequence,
+  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 
@@ -15,10 +17,21 @@ const AVATAR = require('../../../assets/brand/heidi-avatar.png');
 /**
  * A Heidi, cabrinha do chat (recorte da mascote do Heidrun).
  * Com `thinking`, ela balança a cabeça devagar enquanto a resposta não chega.
+ * Quando `hopKey` muda (ex.: chegou uma resposta), ela dá um pulinho.
  */
-export function HeidiAvatar({ size = 36, thinking = false }: { size?: number; thinking?: boolean }) {
+export function HeidiAvatar({ size = 36, thinking = false, hopKey }: { size?: number; thinking?: boolean; hopKey?: number }) {
   const reduceMotion = useReducedMotion();
   const tilt = useSharedValue(0);
+  const hop = useSharedValue(0);
+  const firstHopKey = useRef(hopKey);
+
+  useEffect(() => {
+    if (hopKey === undefined || hopKey === firstHopKey.current || reduceMotion) return;
+    hop.value = withSequence(
+      withTiming(-size * 0.22, { duration: 150, easing: Easing.out(Easing.quad) }),
+      withSpring(0, { damping: 9, stiffness: 260 }),
+    );
+  }, [hopKey, reduceMotion, size, hop]);
 
   useEffect(() => {
     if (thinking && !reduceMotion) {
@@ -30,7 +43,7 @@ export function HeidiAvatar({ size = 36, thinking = false }: { size?: number; th
   }, [thinking, reduceMotion, tilt]);
 
   const style = useAnimatedStyle(() => ({
-    transform: [{ rotate: `${(tilt.value - 0.5) * 12 * (thinking ? 1 : 0)}deg` }, { translateY: -tilt.value * 2 }],
+    transform: [{ rotate: `${(tilt.value - 0.5) * 12 * (thinking ? 1 : 0)}deg` }, { translateY: -tilt.value * 2 + hop.value }],
   }));
 
   return (

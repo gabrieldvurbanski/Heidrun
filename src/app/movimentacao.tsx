@@ -9,6 +9,7 @@ import { Glass } from '@/components/ui/glass';
 import { PrimaryButton } from '@/components/ui/primary-button';
 import { TextField } from '@/components/ui/text-field';
 import { friendlyError } from '@/features/finance/api';
+import { celebrate } from '@/features/heidi/celebrate';
 import { useAddMovement, useInvestmentMovements, useInvestments } from '@/features/investments/api';
 import { signedAmount } from '@/features/investments/summary';
 import { formatBRDate, maskBRDate, parseBRDate, todayISO } from '@/lib/dates';
@@ -68,7 +69,17 @@ export default function MovementScreen() {
         occurred_on: occurredOn,
         note: note.trim() || null,
       },
-      { onSuccess: () => router.back() },
+      {
+        onSuccess: () => {
+          // Bateu a meta agora (antes faltava, depois não falta mais)? A Heidi comemora.
+          const target = investment?.target_cents ?? 0;
+          const added = action === 'resgatar' ? 0 : action === 'atualizar' ? difference : amount;
+          if (target > 0 && balance < target && balance + added >= target) {
+            celebrate(`Meta batida: ${investment?.name}!`);
+          }
+          router.back();
+        },
+      },
     );
   };
 

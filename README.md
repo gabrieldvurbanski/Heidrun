@@ -79,6 +79,7 @@ src/
     insights/       # motor de dicas: 5 etapas, regras (orçamento, dívidas, patrimônio) com "por quê" e fonte
     dashboard/      # blocos da tela inicial
     ai/             # Heidi (IA): resumo enviado (testado), chamada da função, avatar, telas
+    heidi/          # Heidi animada: poses, entrada no chat, comemorações (meta batida, mês no azul)
     investments/    # caixinhas e aplicações: cálculos (saldo, meta, rendimento) + testes
     cards/          # cartão holográfico (inclina com o dedo, foil "Fragmentos", vira com um toque)
   lib/              # utilitários: supabase, datas, dinheiro, tipos do banco
@@ -111,6 +112,15 @@ Avatar: `assets/brand/heidi-avatar.png` (recorte da mascote). Como funciona:
 - Publicar a função: Supabase → Edge Functions → Deploy a new function → Via editor → nome `dicas-ia` →
   colar `supabase/functions/dicas-ia/index.ts` → Deploy.
 - Testes da função (precisa do Deno): `deno test --allow-env --node-modules-dir=none supabase/functions/dicas-ia/`
+
+
+### A Heidi animada
+
+Quatro poses em PNG transparente (`assets/brand/heidi-parada|trote-1|trote-2|pulo.png`), trocadas por código como num desenho quadro a quadro (`src/features/heidi/`):
+
+- **No chat:** ela entra trotando, para e dá um pulinho com a gota de mel. Tocar nela faz pular de novo. O avatar do topo pula a cada resposta.
+- **Comemorações:** `celebrate('mensagem')` faz ela atravessar a parte de baixo da tela com um balão. Hoje dispara quando uma caixinha bate a meta e, uma vez por mês, quando o mês passado fechou no azul (entradas maiores que gastos).
+- **"Reduzir movimento" ligado no aparelho:** ela não anda; só aparece parada e some.
 
 ## Design: "Âmbar Líquido" (liquid glass)
 

@@ -22,6 +22,7 @@ import { Sora_600SemiBold, Sora_700Bold } from "@expo-google-fonts/sora";
 
 import { SessionProvider, useSession } from "@/features/auth/session-provider";
 import { useSettings } from "@/features/finance/api";
+import { HeidiCelebrationHost } from "@/features/heidi/heidi-celebration";
 import { ThemeProvider } from "@/theme/theme-provider";
 
 // Tema do navegador de telas: escuro e com fundo transparente,
@@ -131,6 +132,8 @@ export default function RootLayout() {
             <NavigationThemeProvider value={navigationTheme}>
               <StatusBar style="light" />
               <RootNavigator />
+              {/* A Heidi atravessa a tela nas comemorações (meta batida, mês no azul). */}
+              <HeidiCelebrationHost />
             </NavigationThemeProvider>
           </ThemeProvider>
         </SessionProvider>

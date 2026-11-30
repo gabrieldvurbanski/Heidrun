@@ -17,6 +17,7 @@ import { cardsById, nextMonthCommitments, upcomingThisMonth } from '@/features/f
 import { categorySlices, inRange, spendingHistory, totals } from '@/features/finance/summaries';
 import { InsightCard } from '@/features/insights/insight-card';
 import { dashboardRange, useInsights } from '@/features/insights/use-insights';
+import { useMonthGreenCelebration } from '@/features/heidi/use-month-green';
 import { ageOn, formatMonthName, isBirthday, monthStart, todayISO, yearStart } from '@/lib/dates';
 
 /**
@@ -37,6 +38,7 @@ export default function DashboardScreen() {
   const futureCharges = useFutureCharges(to);
   const cards = useCreditCards();
   const { insights } = useInsights();
+  useMonthGreenCelebration(transactions.data ?? undefined);
 
   const monthLabel = formatMonthName(today);
   const name = settings.data?.display_name ?? null;

@@ -1,15 +1,14 @@
 import { useState } from 'react';
-import { Image, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { Check, ChevronDown, ChevronUp, X } from 'lucide-react-native';
 
 import { AppText } from '@/components/ui/app-text';
 import { Glass } from '@/components/ui/glass';
 import { PrimaryButton } from '@/components/ui/primary-button';
+import { HeidiIntro } from '@/features/heidi/heidi-intro';
 import { useTheme } from '@/theme/theme-provider';
 import { AI_DAILY_LIMIT } from './api';
 import type { AiSummary } from './summary';
-
-const HEIDI_WAVING = require('../../../assets/brand/heidrun-comemorando-360.png');
 
 const SENT = [
   'Renda, orçamento e gastos por categoria (com a média dos últimos meses)',
@@ -32,11 +31,8 @@ export function ConsentCard({ summary, loading, onAccept }: ConsentCardProps) {
   return (
     <View className="gap-5">
       <Glass tint="amber" className="items-center gap-3 p-5">
-        <Image
-          source={HEIDI_WAVING}
-          style={{ width: 132, height: 132, borderRadius: 66 }}
-          accessibilityLabel="A Heidi, cabrinha do Heidrun, segurando uma gota de mel"
-        />
+        {/* Primeira vez que a pessoa conhece a Heidi: ela entra trotando e dá um pulinho. */}
+        <HeidiIntro height={120} />
         <AppText variant="heading" className="text-center">
           Oi! Eu sou a Heidi
         </AppText>

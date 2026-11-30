@@ -24,6 +24,7 @@ import {
 import { ConsentCard } from '@/features/ai/consent-card';
 import { HeidiAvatar } from '@/features/ai/heidi-avatar';
 import { buildAiSummary } from '@/features/ai/summary';
+import { HeidiIntro } from '@/features/heidi/heidi-intro';
 import { friendlyError, useSettings } from '@/features/finance/api';
 import { useInsights } from '@/features/insights/use-insights';
 import { formatMonthName, todayISO } from '@/lib/dates';
@@ -68,6 +69,7 @@ export default function HeidiScreen() {
   const [draft, setDraft] = useState('');
   const [chatError, setChatError] = useState<string | null>(null);
   const [remaining, setRemaining] = useState<number | null>(null);
+  const [replies, setReplies] = useState(0); // a cada resposta nova, o avatar do topo dá um pulinho
 
   const today = todayISO();
   const monthName = formatMonthName(today).toLowerCase();
@@ -100,6 +102,7 @@ export default function HeidiScreen() {
         onSuccess: (result) => {
           setMessages([...next, { role: 'assistant', content: result.reply }]);
           setRemaining(result.remaining);
+          setReplies((count) => count + 1);
         },
         onError: (err) => {
           // Devolve a pergunta para o campo, para dar para tentar de novo sem digitar tudo.
@@ -120,6 +123,7 @@ export default function HeidiScreen() {
           const stored = { text: result.reply, createdAt: new Date().toISOString() };
           setAnalysis(stored);
           setRemaining(result.remaining);
+          setReplies((count) => count + 1);
           AsyncStorage.setItem(analysisKey, JSON.stringify(stored)).catch(() => {});
         },
       },
@@ -143,7 +147,7 @@ export default function HeidiScreen() {
               size="sm"
               onPress={() => (router.canGoBack() ? router.back() : router.replace('/dicas'))}
             />
-            <HeidiAvatar size={48} thinking={busy} />
+            <HeidiAvatar size={48} thinking={busy} hopKey={replies} />
             <View className="flex-1">
               <AppText variant="title">Heidi</AppText>
               <AppText variant="caption" tone="muted">
@@ -195,6 +199,14 @@ export default function HeidiScreen() {
               {/* Conversa */}
               <View className="gap-3">
                 <AppText variant="heading">Pergunte à Heidi</AppText>
+                {messages.length === 0 && (
+                  <View className="items-center">
+                    <HeidiIntro height={104} />
+                    <AppText tone="muted" className="text-center">
+                      Pode perguntar o que quiser sobre o seu dinheiro. Ou comece por uma destas:
+                    </AppText>
+                  </View>
+                )}
                 {messages.length === 0 && (
                   <View className="flex-row flex-wrap gap-2">
                     {SUGGESTIONS.map((suggestion) => (
