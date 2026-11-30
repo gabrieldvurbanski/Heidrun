@@ -41,3 +41,6 @@ example
 # generated native folders
 /ios
 /android
+
+# Chaves do Supabase (nunca vão para o GitHub)
+.env

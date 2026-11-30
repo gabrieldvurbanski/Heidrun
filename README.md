@@ -8,20 +8,28 @@ Roda no **celular (iOS/Android)** e na **web** a partir de um único código.
 
 ![Prévia do painel e da aba de dicas](docs/preview-dashboard.png)
 
-> **Status:** Fase 0 concluída (setup + protótipo visual "liquid glass" com dados de exemplo).
+> **Status:** Fase 1 concluída: login, lançamentos reais (criar, editar, apagar), extrato por mês, orçamento mensal e painel com dados do Supabase.
 > O plano completo está em [`docs/plano.md`](docs/plano.md).
 
 ## Como rodar
 
-Pré-requisito: [Node.js](https://nodejs.org) 20 ou mais novo.
+Pré-requisitos: [Node.js](https://nodejs.org) 20+ e um projeto gratuito no [Supabase](https://supabase.com).
+
+**1. Banco de dados (uma vez só).** No painel do Supabase, abra **SQL Editor**, crie uma nova
+consulta, cole todo o conteúdo de `supabase/migrations/20261130000000_fase1.sql` e clique em **Run**.
+
+**2. Chaves.** Copie `.env.example` para `.env` e preencha com a URL do projeto e a chave
+**publicável** (publishable/anon). Elas ficam no botão **Connect** do painel do Supabase.
+O `.env` nunca vai para o GitHub. Nunca use a chave *secret*/*service_role* no app.
+
+**3. Rodar:**
 
 ```bash
-npm install        # instala as dependências (só na primeira vez)
-npx expo start     # inicia o servidor de desenvolvimento
+npm install
+npx expo start -c
 ```
 
-Depois:
-- **No celular:** instale o app **Expo Go** e escaneie o QR code que aparece no terminal.
+- **No celular:** abra o **Expo Go** (logado na mesma conta Expo do computador) e escaneie o QR code.
 - **No navegador:** aperte `w` no terminal.
 
 ## Comandos úteis
@@ -31,20 +39,27 @@ Depois:
 | `npx expo start` | Roda o app em modo de desenvolvimento |
 | `npm run typecheck` | Confere os tipos do TypeScript |
 | `npm run lint` | Procura problemas no código |
+| `npm test` | Roda os testes dos cálculos (datas, dinheiro, resumos do painel) |
 | `npm run export:web` | Gera a versão web final na pasta `dist/` |
 
 ## Estrutura de pastas
 
 ```
+supabase/
+  migrations/       # SQL do banco: tabelas, regras de segurança (RLS), dados iniciais
 src/
   app/              # TELAS. Cada arquivo vira uma rota (Expo Router)
     (tabs)/         # telas com a barra de abas: início, extrato, relatórios, dicas
-    novo-lancamento.tsx
+    entrar.tsx      # login / criar conta (única tela acessível sem login)
+    novo-lancamento.tsx  # criar, editar e apagar lançamento
+    ajustes.tsx     # orçamento mensal e sair da conta
   components/       # peças reutilizáveis (barra de abas, estrutura de tela...)
     ui/             # peças básicas: AppText, Card, IconButton, SegmentedControl
-  features/         # blocos de cada área do app (ex.: dashboard/)
-  data/mock.ts      # dados de exemplo (saem na Fase 1)
-  lib/              # funções utilitárias (formatar dinheiro, juntar classes)
+  features/
+    auth/           # sessão de login
+    finance/        # acesso ao banco (api.ts) e cálculos puros (summaries.ts)
+    dashboard/      # blocos da tela inicial
+  lib/              # utilitários: supabase, datas, dinheiro, tipos do banco
   theme/            # cores e tema claro/escuro
 ```
 
@@ -68,5 +83,5 @@ do líquido é quanto do orçamento ainda resta no mês.
 ## Stack
 
 TypeScript · Expo SDK 58 (React Native 0.88) · Expo Router · NativeWind 4 (Tailwind 3) ·
-expo-blur · react-native-svg · Reanimated · lucide-react-native · Geist + Sora. Próximas fases: Supabase,
-TanStack Query, React Hook Form + Zod.
+expo-blur · react-native-svg · Reanimated · lucide-react-native · Geist + Sora ·
+Supabase (Postgres + RLS + Auth) · TanStack Query · React Hook Form + Zod · Vitest.

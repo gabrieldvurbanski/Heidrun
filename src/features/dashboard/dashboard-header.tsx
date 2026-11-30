@@ -1,5 +1,6 @@
 import { View } from 'react-native';
-import { Bell } from 'lucide-react-native';
+import { router } from 'expo-router';
+import { Settings2 } from 'lucide-react-native';
 
 import { AppText } from '@/components/ui/app-text';
 import { IconButton } from '@/components/ui/icon-button';
@@ -19,7 +20,7 @@ export function DashboardHeader({ monthLabel }: { monthLabel: string }) {
         </AppText>
         <AppText variant="title">{monthLabel}</AppText>
       </View>
-      <IconButton icon={Bell} label="Notificações" size="sm" />
+      <IconButton icon={Settings2} label="Ajustes" size="sm" onPress={() => router.push('/ajustes')} />
     </View>
   );
 }

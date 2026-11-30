@@ -1,18 +1,137 @@
-import { ReceiptText } from 'lucide-react-native';
+import { useState } from 'react';
+import { View } from 'react-native';
+import { router } from 'expo-router';
+import { ChevronLeft, ChevronRight, ReceiptText } from 'lucide-react-native';
 
 import { EmptyState } from '@/components/empty-state';
+import { ErrorState, LoadingState } from '@/components/load-state';
 import { Screen } from '@/components/screen';
 import { AppText } from '@/components/ui/app-text';
+import { Glass } from '@/components/ui/glass';
+import { IconButton } from '@/components/ui/icon-button';
+import { PrimaryButton } from '@/components/ui/primary-button';
+import { friendlyError, useCategories, useTransactionsBetween } from '@/features/finance/api';
+import { totals } from '@/features/finance/summaries';
+import { TransactionRow } from '@/features/finance/transaction-row';
+import type { Transaction } from '@/lib/database.types';
+import { formatMonthName, formatRelativeDay, monthEnd, monthStart, todayISO } from '@/lib/dates';
+import { formatBRL } from '@/lib/money';
 
-export default function ExtratoScreen() {
+/** Agrupa os lançamentos por dia, mantendo a ordem (mais novo primeiro). */
+function groupByDay(items: Transaction[]): { day: string; items: Transaction[] }[] {
+  const groups: { day: string; items: Transaction[] }[] = [];
+  for (const item of items) {
+    const last = groups[groups.length - 1];
+    if (last && last.day === item.occurred_on) last.items.push(item);
+    else groups.push({ day: item.occurred_on, items: [item] });
+  }
+  return groups;
+}
+
+/** Extrato: todos os lançamentos de um mês, com navegação entre meses. */
+export default function StatementScreen() {
+  const currentMonth = monthStart(todayISO());
+  const [month, setMonth] = useState(currentMonth);
+  const isCurrentMonth = month === currentMonth;
+
+  const transactions = useTransactionsBetween(month, monthEnd(month));
+  const categories = useCategories();
+
+  const categoryNames = new Map((categories.data ?? []).map((category) => [category.id, category.name]));
+  const categoryName = (id: string | null) => (id ? categoryNames.get(id) : undefined) ?? 'Sem categoria';
+  const year = month.slice(0, 4);
+  const monthTitle = `${formatMonthName(month)}${year !== currentMonth.slice(0, 4) ? ` de ${year}` : ''}`;
+
   return (
     <Screen>
       <AppText variant="title">Extrato</AppText>
-      <EmptyState
-        icon={ReceiptText}
-        title="Seus lançamentos vão aparecer aqui"
-        description="Na Fase 1 você vai cadastrar, editar e filtrar entradas e saídas."
-      />
+
+      <View className="flex-row items-center justify-between">
+        <IconButton icon={ChevronLeft} label="Mês anterior" size="sm" onPress={() => setMonth(monthStart(month, -1))} />
+        <AppText variant="heading" accessibilityRole="header">
+          {monthTitle}
+        </AppText>
+        <View style={{ opacity: isCurrentMonth ? 0.3 : 1 }} pointerEvents={isCurrentMonth ? 'none' : 'auto'}>
+          <IconButton icon={ChevronRight} label="Próximo mês" size="sm" onPress={() => setMonth(monthStart(month, 1))} />
+        </View>
+      </View>
+
+      {transactions.error || categories.error ? (
+        <ErrorState
+          message={friendlyError(transactions.error ?? categories.error)}
+          onRetry={() => {
+            transactions.refetch();
+            categories.refetch();
+          }}
+        />
+      ) : !transactions.data || !categories.data ? (
+        <LoadingState />
+      ) : transactions.data.length === 0 ? (
+        <View className="gap-4">
+          <EmptyState
+            icon={ReceiptText}
+            title={`Nada em ${formatMonthName(month).toLowerCase()}`}
+            description={isCurrentMonth ? 'Registre seu primeiro gasto do mês pelo botão +.' : 'Nenhum lançamento neste mês.'}
+          />
+          {isCurrentMonth && <PrimaryButton label="Registrar gasto" onPress={() => router.push('/novo-lancamento')} />}
+        </View>
+      ) : (
+        <>
+          <MonthTotals items={transactions.data} />
+          {groupByDay(transactions.data).map((group) => (
+            <View key={group.day} className="gap-2">
+              <AppText variant="label" tone="muted">
+                {formatRelativeDay(group.day)}
+              </AppText>
+              <Glass className="py-1">
+                {group.items.map((item, index) => (
+                  <TransactionRow
+                    key={item.id}
+                    transaction={item}
+                    categoryName={categoryName(item.category_id)}
+                    isLast={index === group.items.length - 1}
+                  />
+                ))}
+              </Glass>
+            </View>
+          ))}
+        </>
+      )}
     </Screen>
+  );
+}
+
+function MonthTotals({ items }: { items: Transaction[] }) {
+  const { incomeCents, expenseCents } = totals(items);
+  const balance = incomeCents - expenseCents;
+
+  return (
+    <Glass className="flex-row p-4">
+      <View className="flex-1 gap-0.5">
+        <AppText variant="caption" tone="muted">
+          Entrou
+        </AppText>
+        <AppText variant="label" tone="income" className="tabular-nums">
+          + {formatBRL(incomeCents)}
+        </AppText>
+      </View>
+      <View className="flex-1 gap-0.5">
+        <AppText variant="caption" tone="muted">
+          Saiu
+        </AppText>
+        <AppText variant="label" tone="expense" className="tabular-nums">
+          − {formatBRL(expenseCents)}
+        </AppText>
+      </View>
+      <View className="flex-1 gap-0.5">
+        <AppText variant="caption" tone="muted">
+          Saldo
+        </AppText>
+        <AppText variant="label" tone={balance >= 0 ? 'default' : 'expense'} className="tabular-nums">
+          {balance < 0 ? '− ' : ''}
+          {formatBRL(Math.abs(balance))}
+        </AppText>
+      </View>
+    </Glass>
   );
 }

@@ -6,6 +6,10 @@
     "@expo-google-fonts/geist": "^0.4.2",
     "@expo-google-fonts/sora": "^0.4.2",
     "@expo/ui": "~58.0.30",
+    "@hookform/resolvers": "^7.0.10",
+    "@react-native-async-storage/async-storage": "^2.2.0",
+    "@supabase/supabase-js": "^2.119.2",
+    "@tanstack/react-query": "^5.108.4",
     "expo": "~58.1.0",
     "expo-blur": "~58.0.6",
     "expo-constants": "~58.0.16",
@@ -25,6 +29,7 @@
     "nativewind": "^4.2.7",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "react-hook-form": "^7.92.0",
     "react-native": "0.88.1",
     "react-native-gesture-handler": "~3.3.0",
     "react-native-reanimated": "4.7.1",
@@ -32,7 +37,8 @@
     "react-native-screens": "~4.30.1",
     "react-native-svg": "^15.16.0",
     "react-native-web": "~0.21.4",
-    "react-native-worklets": "0.13.0"
+    "react-native-worklets": "0.13.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
@@ -40,7 +46,8 @@
     "eslint-config-expo": "^58.0.4",
     "prettier-plugin-tailwindcss": "^0.5.14",
     "tailwindcss": "^3.4.19",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "vitest": "^3.2.7"
   },
   "scripts": {
     "start": "expo start",
@@ -49,7 +56,8 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
-    "export:web": "expo export -p web"
+    "export:web": "expo export -p web",
+    "test": "vitest run"
   },
   "private": true
 }

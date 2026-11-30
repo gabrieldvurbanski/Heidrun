@@ -10,9 +10,11 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
+import { router } from 'expo-router';
 
 import { AppText } from '@/components/ui/app-text';
 import { Glass } from '@/components/ui/glass';
+import { PrimaryButton } from '@/components/ui/primary-button';
 import { daysLeftInMonth } from '@/lib/dates';
 import { formatBRL, splitBRL } from '@/lib/money';
 
@@ -159,6 +161,34 @@ export function SpendingReservoir({ spentCents, budgetCents, todayISO }: Spendin
           </View>
         </View>
       </View>
+    </Glass>
+  );
+}
+
+/**
+ * Versão do reservatório quando ainda não há orçamento definido:
+ * mostra quanto já foi gasto e convida a definir um limite.
+ */
+export function NoBudgetReservoir({ spentCents }: { spentCents: number }) {
+  const spent = splitBRL(spentCents);
+
+  return (
+    <Glass radius={32} tint="amber" className="gap-5 p-6">
+      <View className="gap-2">
+        <AppText variant="label" style={{ color: CREAM }}>
+          Gasto neste mês
+        </AppText>
+        <AppText variant="display">
+          {spent.main}
+          <AppText variant="amount" style={{ color: CREAM }}>
+            {spent.decimals}
+          </AppText>
+        </AppText>
+        <AppText style={{ color: CREAM }}>
+          Defina quanto quer gastar por mês para ver quanto ainda pode gastar a cada dia.
+        </AppText>
+      </View>
+      <PrimaryButton label="Definir orçamento" onPress={() => router.push('/ajustes')} />
     </Glass>
   );
 }

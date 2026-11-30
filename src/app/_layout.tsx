@@ -1,39 +1,64 @@
-import "@/global.css";
+import '@/global.css';
 
-import { useEffect } from "react";
-import {
-  DarkTheme,
-  Stack,
-  ThemeProvider as NavigationThemeProvider,
-} from "expo-router";
-import { StatusBar } from "expo-status-bar";
-import * as SplashScreen from "expo-splash-screen";
-import { useFonts } from "expo-font";
-import {
-  Geist_400Regular,
-  Geist_500Medium,
-  Geist_600SemiBold,
-  Geist_700Bold,
-  Geist_800ExtraBold,
-} from "@expo-google-fonts/geist";
-import { Sora_600SemiBold, Sora_700Bold } from "@expo-google-fonts/sora";
+import { useEffect } from 'react';
+import { DarkTheme, Stack, ThemeProvider as NavigationThemeProvider } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import * as SplashScreen from 'expo-splash-screen';
+import { useFonts } from 'expo-font';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { Geist_400Regular, Geist_500Medium, Geist_600SemiBold, Geist_700Bold, Geist_800ExtraBold } from '@expo-google-fonts/geist';
+import { Sora_600SemiBold, Sora_700Bold } from '@expo-google-fonts/sora';
 
-import { ThemeProvider } from "@/theme/theme-provider";
+import { SessionProvider, useSession } from '@/features/auth/session-provider';
+import { ThemeProvider } from '@/theme/theme-provider';
 
 // Tema do navegador de telas: escuro e com fundo transparente,
 // para o fundo com brilho âmbar (ThemeProvider) aparecer atrás de todas as telas.
 const navigationTheme = {
   ...DarkTheme,
-  colors: {
-    ...DarkTheme.colors,
-    background: "transparent",
-    card: "transparent",
-    primary: "#F5C33B",
-  },
+  colors: { ...DarkTheme.colors, background: 'transparent', card: 'transparent', primary: '#F5C33B' },
 };
 
-// Mantém a tela de abertura até as fontes carregarem (evita "piscar" a fonte do sistema).
+// Cache dos dados do Supabase: reaproveita respostas por 30s e tenta de novo 1 vez se falhar.
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
+});
+
+// Mantém a tela de abertura até as fontes e a sessão carregarem.
 SplashScreen.preventAutoHideAsync();
+
+/**
+ * Rotas protegidas: sem login, só a tela "entrar" existe;
+ * com login, só as telas do app. O Expo Router redireciona sozinho.
+ */
+function RootNavigator() {
+  const { session, isLoading } = useSession();
+  const isSignedIn = Boolean(session);
+
+  // Ao sair da conta, apaga os dados em cache (privacidade em aparelho compartilhado).
+  useEffect(() => {
+    if (!isLoading && !isSignedIn) queryClient.clear();
+  }, [isLoading, isSignedIn]);
+
+  useEffect(() => {
+    if (!isLoading) SplashScreen.hideAsync();
+  }, [isLoading]);
+
+  if (isLoading) return null;
+
+  return (
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: 'transparent' } }}>
+      <Stack.Protected guard={isSignedIn}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="novo-lancamento" options={{ presentation: 'modal', contentStyle: { backgroundColor: '#0B0A08' } }} />
+        <Stack.Screen name="ajustes" />
+      </Stack.Protected>
+      <Stack.Protected guard={!isSignedIn}>
+        <Stack.Screen name="entrar" />
+      </Stack.Protected>
+    </Stack>
+  );
+}
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
@@ -46,33 +71,18 @@ export default function RootLayout() {
     Sora_700Bold,
   });
 
-  useEffect(() => {
-    if (fontsLoaded) SplashScreen.hideAsync();
-  }, [fontsLoaded]);
-
   if (!fontsLoaded) return null;
 
   return (
-    <ThemeProvider>
-      <NavigationThemeProvider value={navigationTheme}>
-        <StatusBar style="light" />
-        {/* Telas transparentes: o fundo com brilho âmbar vem do ThemeProvider */}
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: "transparent" },
-          }}
-        >
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen
-            name="novo-lancamento"
-            options={{
-              presentation: "modal",
-              contentStyle: { backgroundColor: "#0B0A08" },
-            }}
-          />
-        </Stack>
-      </NavigationThemeProvider>
-    </ThemeProvider>
+    <QueryClientProvider client={queryClient}>
+      <SessionProvider>
+        <ThemeProvider>
+          <NavigationThemeProvider value={navigationTheme}>
+            <StatusBar style="light" />
+            <RootNavigator />
+          </NavigationThemeProvider>
+        </ThemeProvider>
+      </SessionProvider>
+    </QueryClientProvider>
   );
 }

@@ -2,7 +2,7 @@
 
 **Contexto:** projeto pessoal · **uso principal no celular** · web + mobile · dados na nuvem com login · dicas por regras agora, IA depois.
 
-**Status:** ✅ Fase 0 concluída (setup + protótipo visual do painel com dados de exemplo).
+**Status:** ✅ Fase 0 (setup + visual) e ✅ Fase 1 (login, lançamentos, extrato, orçamento, painel real) concluídas.
 
 ---
 
