@@ -80,6 +80,7 @@ src/
     dashboard/      # blocos da tela inicial
     ai/             # Heidi (IA): resumo enviado (testado), chamada da função, avatar, telas
     budget/         # Limites por categoria: progresso, sugestão pela média, alertas (testado)
+    import/         # Importar extrato: leitura de OFX/CSV e prévia (categoria, repetidos) (testado)
     reports/        # Relatórios: períodos, entradas × saídas por mês, CSV (testado)
     heidi/          # Heidi animada: poses, entrada no chat, comemorações (meta batida, mês no azul)
     investments/    # caixinhas e aplicações: cálculos (saldo, meta, rendimento) + testes

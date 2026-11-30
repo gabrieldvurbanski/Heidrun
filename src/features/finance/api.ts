@@ -114,6 +114,60 @@ export async function undoCreatedTransaction(id: string) {
   await queryClient.invalidateQueries({ queryKey: queryKeys.transactions });
 }
 
+// ---------------------------------------------------------------------------
+// Importar extrato
+// ---------------------------------------------------------------------------
+
+const IMPORT_CHUNK = 200;
+
+/** Lançamentos já registrados num período (pela data da compra), para achar repetidos na importação. */
+export function useTransactionsForImport(from: string | null, to: string | null) {
+  return useQuery({
+    queryKey: [...queryKeys.transactions, 'import', from, to],
+    enabled: Boolean(from && to),
+    queryFn: async () =>
+      unwrap(
+        await supabase
+          .from('transactions')
+          .select('type, amount_cents, occurred_on, description, category_id, account_id, credit_card_id, external_id')
+          .gte('occurred_on', from!)
+          .lte('occurred_on', to!),
+      ),
+  });
+}
+
+/**
+ * Grava os lançamentos importados, em blocos. Se algum já existe (mesmo external_id), o banco
+ * simplesmente pula: importar o mesmo extrato duas vezes não duplica. Devolve os ids criados.
+ */
+export function useImportTransactions() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (rows: TransactionInsert[]): Promise<string[]> => {
+      const ids: string[] = [];
+      for (let i = 0; i < rows.length; i += IMPORT_CHUNK) {
+        const created = unwrap(
+          await supabase
+            .from('transactions')
+            .upsert(rows.slice(i, i + IMPORT_CHUNK), { onConflict: 'user_id,external_id', ignoreDuplicates: true })
+            .select('id'),
+        );
+        ids.push(...(created ?? []).map((row) => row.id));
+      }
+      return ids;
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.transactions }),
+  });
+}
+
+/** "Desfazer" da importação (chamado pelo aviso, fora da tela). */
+export async function undoImport(ids: string[]) {
+  for (let i = 0; i < ids.length; i += IMPORT_CHUNK) {
+    unwrap(await supabase.from('transactions').delete().in('id', ids.slice(i, i + IMPORT_CHUNK)));
+  }
+  await queryClient.invalidateQueries({ queryKey: queryKeys.transactions });
+}
+
 export function useDeleteTransaction() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -327,5 +381,7 @@ export function friendlyError(error: unknown): string {
   if (/resgate maior que o saldo/i.test(message)) return 'O resgate é maior que o saldo guardado aí.';
   if (/não pode ficar negativo/i.test(message)) return 'O valor atual não pode ser negativo.';
   if (/deixaria o saldo negativo/i.test(message)) return 'Não dá para apagar: o saldo ficaria negativo. Apague antes o resgate.';
+  if (/external_id/i.test(message)) return 'Falta rodar no Supabase o SQL da importação de extrato (20261201220000_importar_extrato.sql).';
+  if (/monthly_limit_cents/i.test(message)) return 'Falta rodar no Supabase o SQL dos limites por categoria (20261201200000_limites_categoria.sql).';
   return 'Algo deu errado. Tente de novo em instantes.';
 }

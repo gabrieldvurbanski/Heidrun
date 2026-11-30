@@ -88,6 +88,7 @@ function RootNavigator() {
           }}
         />
         <Stack.Screen name="transacoes" />
+        <Stack.Screen name="importar" />
         <Stack.Screen name="relatorios" />
         <Stack.Screen name="orcamento" />
         <Stack.Screen name="investimento" />

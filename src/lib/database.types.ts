@@ -90,6 +90,8 @@ export type Transaction = {
   installment_group_id: string | null;
   installment_number: number | null;
   installment_count: number | null;
+  /** Veio de um extrato importado: o código dele no extrato (evita importar duas vezes). */
+  external_id: string | null;
   created_at: string;
   updated_at: string;
 };
