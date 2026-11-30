@@ -22,6 +22,7 @@ cada arquivo de `supabase/migrations/` (cole o conteúdo inteiro e clique em **R
 2. `20261130120000_perfil.sql`: perfil da pessoa (nome, aniversário, renda, objetivos)
 3. `20261130180000_contas_fixas_parcelas.sql`: contas fixas (recorrentes) e compras parceladas
 4. `20261201090000_cartoes_recebimentos.sql`: cartões de crédito (fatura) e recebimentos por dia útil
+5. `20261201120000_investimentos.sql`: caixinhas e aplicações (guardar, resgatar, rendimento)
 
 **2. Chaves.** Copie `.env.example` para `.env` e preencha com a URL do projeto e a chave
 **publicável** (publishable/anon). Elas ficam no botão **Connect** do painel do Supabase.
@@ -54,14 +55,16 @@ supabase/
   migrations/       # SQL do banco: tabelas, regras de segurança (RLS), dados iniciais
 src/
   app/              # TELAS. Cada arquivo vira uma rota (Expo Router)
-    (tabs)/         # telas com a barra de abas: Início e Dicas (com o "+" no meio)
+    (tabs)/         # barra de abas: Início, Investimentos, "+", Dicas e Configurações (ajustes.tsx)
     entrar.tsx      # login / criar conta (única tela acessível sem login)
     perfil.tsx      # "Vamos nos conhecer": perfil obrigatório no primeiro acesso
     novo-lancamento.tsx  # criar, editar e apagar lançamento
     transacoes.tsx  # extrato do mês (aberto pelos atalhos da tela inicial)
     relatorios.tsx  # relatórios (em breve)
     orcamento.tsx   # orçamento mensal, com sugestão de 80% da renda
-    ajustes.tsx     # Configurações: perfil, atalhos de cadastro e sair da conta
+    investimento.tsx         # detalhe de uma caixinha/aplicação: saldo, meta e histórico
+    investimento-editar.tsx  # criar/editar caixinha ou aplicação
+    movimentacao.tsx         # guardar, resgatar ou atualizar o valor (rendimento)
     contas-fixas.tsx  # gastos que o app lança sozinho todo mês
     recebimentos.tsx  # salário e entradas (dia fixo ou N-ésimo dia útil)
     cartoes.tsx       # cartões de crédito holográficos: próxima fatura e, no verso, limite e faturas
@@ -73,6 +76,7 @@ src/
     profile/        # objetivos e orçamento sugerido
     insights/       # motor de dicas (regras puras + testes) e cards da aba Dicas
     dashboard/      # blocos da tela inicial
+    investments/    # caixinhas e aplicações: cálculos (saldo, meta, rendimento) + testes
     cards/          # cartão holográfico (inclina com o dedo, foil "Fragmentos", vira com um toque)
   lib/              # utilitários: supabase, datas, dinheiro, tipos do banco
   theme/            # cores e tema claro/escuro

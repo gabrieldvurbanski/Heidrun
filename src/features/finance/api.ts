@@ -26,13 +26,13 @@ export const queryKeys = {
 };
 
 /** O Supabase devolve { data, error }; aqui transformamos erro em exceção. */
-function unwrap<T>(result: { data: T; error: { message: string } | null }): T {
+export function unwrap<T>(result: { data: T; error: { message: string } | null }): T {
   if (result.error) throw new Error(result.error.message);
   return result.data;
 }
 
 /** Igual ao `unwrap`, mas para quando a linha TEM que existir. */
-function unwrapRow<T>(result: { data: T | null; error: { message: string } | null }): T {
+export function unwrapRow<T>(result: { data: T | null; error: { message: string } | null }): T {
   const data = unwrap(result);
   if (data === null) throw new Error('Registro não encontrado.');
   return data;
@@ -303,5 +303,8 @@ export function friendlyError(error: unknown): string {
   if (/rate limit|too many/i.test(message)) return 'Muitas tentativas seguidas. Espere um minuto e tente de novo.';
   if (/network|fetch/i.test(message)) return 'Sem conexão com o servidor. Confira sua internet e tente de novo.';
   if (/limite de 7 cartões/i.test(message)) return 'Você já tem 7 cartões. Arquive um para cadastrar outro.';
+  if (/resgate maior que o saldo/i.test(message)) return 'O resgate é maior que o saldo guardado aí.';
+  if (/não pode ficar negativo/i.test(message)) return 'O valor atual não pode ser negativo.';
+  if (/deixaria o saldo negativo/i.test(message)) return 'Não dá para apagar: o saldo ficaria negativo. Apague antes o resgate.';
   return 'Algo deu errado. Tente de novo em instantes.';
 }

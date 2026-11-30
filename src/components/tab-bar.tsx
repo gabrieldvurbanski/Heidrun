@@ -46,10 +46,16 @@ export function FloatingTabBar({ children, style, blurTarget, ...props }: Floati
 
 // `ref` fica fora da tipagem porque o tipo do Expo Router ainda diverge do React Native 0.88.
 // Em tempo de execução ele continua sendo repassado normalmente pelo `...props`.
-type TabBarButtonProps = Omit<TabTriggerSlotProps, 'ref'> & { icon: LucideIcon; label: string };
+type TabBarButtonProps = Omit<TabTriggerSlotProps, 'ref'> & {
+  icon: LucideIcon;
+  /** Nome curto que aparece embaixo do ícone (cabe ~8 letras). */
+  label: string;
+  /** Nome completo lido pelo leitor de tela (padrão: o mesmo do `label`). */
+  fullLabel?: string;
+};
 
 /** Um item da barra. O ativo vira uma "bolha" de vidro com luz âmbar por dentro. */
-export function TabBarButton({ icon: Icon, label, isFocused, ...props }: TabBarButtonProps) {
+export function TabBarButton({ icon: Icon, label, fullLabel, isFocused, ...props }: TabBarButtonProps) {
   const { colors } = useTheme();
   const color = isFocused ? colors.primary : colors.inkMuted;
 
@@ -57,7 +63,7 @@ export function TabBarButton({ icon: Icon, label, isFocused, ...props }: TabBarB
     <Pressable
       {...props}
       accessibilityRole="tab"
-      accessibilityLabel={label}
+      accessibilityLabel={fullLabel ?? label}
       accessibilityState={{ selected: isFocused }}
       className="min-h-[54px] flex-1 active:opacity-70">
       <View

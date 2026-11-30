@@ -210,7 +210,7 @@ export function NoBudgetReservoir({ spentCents }: { spentCents: number }) {
           Defina quanto quer gastar por mês para ver quanto ainda pode gastar a cada dia.
         </AppText>
       </View>
-      <PrimaryButton label="Definir orçamento" onPress={() => router.push('/ajustes')} />
+      <PrimaryButton label="Definir orçamento" onPress={() => router.push('/orcamento')} />
     </Glass>
   );
 }

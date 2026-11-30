@@ -88,7 +88,9 @@ function RootNavigator() {
         <Stack.Screen name="transacoes" />
         <Stack.Screen name="relatorios" />
         <Stack.Screen name="orcamento" />
-        <Stack.Screen name="ajustes" />
+        <Stack.Screen name="investimento" />
+        <Stack.Screen name="investimento-editar" />
+        <Stack.Screen name="movimentacao" />
         <Stack.Screen name="contas-fixas" />
         <Stack.Screen name="cartoes" />
         <Stack.Screen name="cartao" />

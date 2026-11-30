@@ -111,6 +111,37 @@ export type RecurringRule = {
 };
 
 /** Cartão de crédito: a compra é cobrada no vencimento da fatura. */
+export type InvestmentKind = 'caixinha' | 'poupanca' | 'cdb' | 'tesouro' | 'fundos' | 'acoes' | 'cripto' | 'outro';
+
+/** Caixinha (dinheiro guardado por objetivo) ou aplicação (poupança, CDB, Tesouro...). */
+export type Investment = {
+  id: string;
+  user_id: string;
+  name: string;
+  kind: InvestmentKind;
+  target_cents: number | null;
+  target_date: string | null; // 'AAAA-MM-DD'
+  archived_at: string | null;
+  created_at: string;
+};
+
+/**
+ * opening = saldo inicial (+) · deposit = guardei (+) · withdraw = resgatei (−)
+ * · adjust = rendeu (+) ou desvalorizou (−).
+ */
+export type InvestmentMovementType = 'opening' | 'deposit' | 'withdraw' | 'adjust';
+
+export type InvestmentMovement = {
+  id: string;
+  user_id: string;
+  investment_id: string;
+  type: InvestmentMovementType;
+  amount_cents: number;
+  occurred_on: string; // 'AAAA-MM-DD'
+  note: string | null;
+  created_at: string;
+};
+
 export type CreditCard = {
   id: string;
   user_id: string;
@@ -132,6 +163,8 @@ export type Database = {
       transactions: Table<Transaction, 'type' | 'amount_cents' | 'account_id'>;
       recurring_rules: Table<RecurringRule, 'type' | 'amount_cents' | 'description' | 'account_id' | 'starts_on'>;
       credit_cards: Table<CreditCard, 'name' | 'closing_day' | 'due_day' | 'payment_account_id'>;
+      investments: Table<Investment, 'name' | 'kind'>;
+      investment_movements: Table<InvestmentMovement, 'investment_id' | 'type' | 'amount_cents'>;
     };
     Views: { [_ in never]: never };
     Functions: {

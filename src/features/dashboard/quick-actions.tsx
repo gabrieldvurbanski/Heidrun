@@ -7,7 +7,6 @@ import {
   CreditCard,
   ReceiptText,
   Repeat,
-  Settings,
   Target,
   Wallet,
   type LucideIcon,
@@ -19,7 +18,7 @@ type Shortcut = { icon: LucideIcon; label: string; href: Href };
 
 /**
  * Atalhos da tela inicial, numa fileira que rola para o lado.
- * Ordem: primeiro o que se faz todo dia (registrar), depois consultar, por fim configurar.
+ * Ordem: primeiro o que se faz todo dia (registrar), depois consultar, por fim cadastros.
  */
 const SHORTCUTS: Shortcut[] = [
   { icon: ArrowUpRight, label: 'Gasto', href: '/novo-lancamento' },
@@ -30,7 +29,6 @@ const SHORTCUTS: Shortcut[] = [
   { icon: CreditCard, label: 'Cartões', href: '/cartoes' },
   { icon: Wallet, label: 'Recebimentos', href: '/recebimentos' },
   { icon: Repeat, label: 'Contas fixas', href: '/contas-fixas' },
-  { icon: Settings, label: 'Configurações', href: '/ajustes' },
 ];
 
 export function QuickActions() {

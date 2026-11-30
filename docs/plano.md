@@ -2,7 +2,7 @@
 
 **Contexto:** projeto pessoal · **uso principal no celular** · web + mobile · dados na nuvem com login · dicas por regras agora, IA depois.
 
-**Status:** ✅ Fase 0 (setup + visual) · ✅ Fase 1 (login, lançamentos, extrato, orçamento) · ✅ Perfil · ✅ Contas fixas e parcelas · ✅ Fase 4 (dicas por regras, com base no perfil) · ✅ Cartões de crédito (fatura) e recebimentos.
+**Status:** ✅ Fase 0 (setup + visual) · ✅ Fase 1 (login, lançamentos, extrato, orçamento) · ✅ Perfil · ✅ Contas fixas e parcelas · ✅ Fase 4 (dicas por regras, com base no perfil) · ✅ Cartões de crédito (fatura) e recebimentos · ✅ Investimentos (caixinhas e aplicações; guardar não conta no orçamento).
 
 ---
 
