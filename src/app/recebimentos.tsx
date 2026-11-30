@@ -100,7 +100,7 @@ export default function IncomesScreen() {
         {stop.error && <AppText tone="expense">{friendlyError(stop.error)}</AppText>}
         <PrimaryButton label="Adicionar recebimento" onPress={() => router.push('/recebimento')} />
         <AppText variant="caption" tone="muted">
-          {'"Dia útil" conta de segunda a sexta. Feriados ainda não são considerados.'}
+          {'"Dia útil" conta de segunda a sexta, pulando os feriados nacionais (Carnaval, Sexta-feira Santa, Corpus Christi e os de data fixa). Feriados da sua cidade ou estado não entram.'}
         </AppText>
       </View>
     </ScrollView>

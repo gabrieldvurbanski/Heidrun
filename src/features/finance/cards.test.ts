@@ -22,9 +22,10 @@ describe('fatura do cartão', () => {
 });
 
 describe('dia útil', () => {
-  it('5º dia útil (sem feriados), igual ao banco', () => {
+  it('5º dia útil pulando feriados nacionais, igual ao banco', () => {
+    // set/26: 07/09 é Independência -> 08/09 · nov/26: 02/11 é Finados -> 09/11
     expect(['2026-09-01', '2026-10-01', '2026-11-01', '2026-12-01'].map((m) => nthBusinessDay(5, m))).toEqual([
-      '2026-09-07', '2026-10-07', '2026-11-06', '2026-12-07',
+      '2026-09-08', '2026-10-07', '2026-11-09', '2026-12-07',
     ]);
   });
   it('mês com menos dias úteis devolve o último', () => {
