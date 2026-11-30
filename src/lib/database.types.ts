@@ -36,8 +36,13 @@ export type UserSettings = {
   purchase_goal_cents: number | null;
   /** Vazio = ainda não passou pela tela "Vamos nos conhecer". */
   onboarded_at: string | null;
+  /** Quando autorizou enviar o resumo dos números para o assistente de IA (vazio = não autorizou). */
+  ai_consent_at: string | null;
   updated_at: string;
 };
+
+/** Perguntas feitas ao assistente de IA em cada dia (só leitura no app). */
+export type AiUsage = { user_id: string; day: string; count: number };
 
 export type Account = {
   id: string;
@@ -165,6 +170,7 @@ export type Database = {
       credit_cards: Table<CreditCard, 'name' | 'closing_day' | 'due_day' | 'payment_account_id'>;
       investments: Table<Investment, 'name' | 'kind'>;
       investment_movements: Table<InvestmentMovement, 'investment_id' | 'type' | 'amount_cents'>;
+      ai_usage: Table<AiUsage, 'day'>;
     };
     Views: { [_ in never]: never };
     Functions: {

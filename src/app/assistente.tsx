@@ -1,0 +1,274 @@
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { ArrowUp, Sparkles } from 'lucide-react-native';
+
+import { ErrorState, LoadingState } from '@/components/load-state';
+import { ScreenHeader, TOP_GAP } from '@/components/screen';
+import { AppText } from '@/components/ui/app-text';
+import { Glass } from '@/components/ui/glass';
+import { PrimaryButton } from '@/components/ui/primary-button';
+import { useSession } from '@/features/auth/session-provider';
+import { AiText } from '@/features/ai/ai-text';
+import {
+  AI_DAILY_LIMIT,
+  AssistantError,
+  useAiUsageToday,
+  useAskAssistant,
+  useSetAiConsent,
+  type ChatMessage,
+} from '@/features/ai/api';
+import { ConsentCard } from '@/features/ai/consent-card';
+import { buildAiSummary } from '@/features/ai/summary';
+import { friendlyError, useSettings } from '@/features/finance/api';
+import { useInsights } from '@/features/insights/use-insights';
+import { formatMonthName, todayISO } from '@/lib/dates';
+import { glass } from '@/theme/palette';
+import { useTheme } from '@/theme/theme-provider';
+
+const SUGGESTIONS = [
+  'Posso fazer uma compra de R$ 500 este mês?',
+  'Onde dá para cortar gastos?',
+  'Quanto guardar por mês para a reserva?',
+  'Vale mais quitar o cartão ou guardar dinheiro?',
+];
+const CREAM = '#E6DABD';
+
+type StoredAnalysis = { text: string; createdAt: string };
+
+/** Só as últimas mensagens vão para a IA (começando por uma pergunta), para a conversa não crescer sem fim. */
+function recentHistory(messages: ChatMessage[]): ChatMessage[] {
+  const recent = messages.slice(-19);
+  return recent[0]?.role === 'user' ? recent : recent.slice(1);
+}
+
+function errorText(error: unknown): string {
+  return error instanceof AssistantError ? error.message : 'Algo deu errado. Tente de novo em instantes.';
+}
+
+/** Assistente de IA: análise do mês + conversa, sempre com base no resumo dos números da pessoa. */
+export default function AssistantScreen() {
+  const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
+  const { session } = useSession();
+  const userId = session?.user.id;
+  const settings = useSettings();
+  const { input, plan, isReady, error, retry } = useInsights();
+  const usage = useAiUsageToday();
+  const consent = useSetAiConsent();
+  const ask = useAskAssistant();
+  const analysisAsk = useAskAssistant();
+
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [draft, setDraft] = useState('');
+  const [chatError, setChatError] = useState<string | null>(null);
+  const [remaining, setRemaining] = useState<number | null>(null);
+
+  const today = todayISO();
+  const monthName = formatMonthName(today).toLowerCase();
+  const analysisKey = userId ? `heidrun:analise:${userId}:${today.slice(0, 7)}` : null;
+  const [analysis, setAnalysis] = useState<StoredAnalysis | null>(null);
+
+  // A análise do mês fica guardada só neste aparelho (não gasta pergunta para rever).
+  useEffect(() => {
+    if (!analysisKey) return;
+    AsyncStorage.getItem(analysisKey)
+      .then((raw) => setAnalysis(raw ? (JSON.parse(raw) as StoredAnalysis) : null))
+      .catch(() => setAnalysis(null));
+  }, [analysisKey]);
+
+  const summary = input && plan ? buildAiSummary(input, plan) : null;
+  const hasConsent = Boolean(settings.data?.ai_consent_at);
+  const left = remaining ?? (usage.data !== undefined ? Math.max(AI_DAILY_LIMIT - usage.data, 0) : null);
+  const busy = ask.isPending || analysisAsk.isPending;
+
+  const send = (text: string) => {
+    const question = text.trim();
+    if (!question || !summary || busy) return;
+    const next: ChatMessage[] = [...messages, { role: 'user', content: question }];
+    setMessages(next);
+    setDraft('');
+    setChatError(null);
+    ask.mutate(
+      { mode: 'chat', summary, messages: recentHistory(next) },
+      {
+        onSuccess: (result) => {
+          setMessages([...next, { role: 'assistant', content: result.reply }]);
+          setRemaining(result.remaining);
+        },
+        onError: (err) => {
+          // Devolve a pergunta para o campo, para dar para tentar de novo sem digitar tudo.
+          setMessages(messages);
+          setDraft(question);
+          setChatError(errorText(err));
+        },
+      },
+    );
+  };
+
+  const generateAnalysis = () => {
+    if (!summary || busy || !analysisKey) return;
+    analysisAsk.mutate(
+      { mode: 'analise', summary },
+      {
+        onSuccess: (result) => {
+          const stored = { text: result.reply, createdAt: new Date().toISOString() };
+          setAnalysis(stored);
+          setRemaining(result.remaining);
+          AsyncStorage.setItem(analysisKey, JSON.stringify(stored)).catch(() => {});
+        },
+      },
+    );
+  };
+
+  const loading = settings.isPending || !isReady;
+
+  return (
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1">
+      <ScrollView
+        ref={scrollRef}
+        keyboardShouldPersistTaps="handled"
+        onContentSizeChange={() => messages.length && scrollRef.current?.scrollToEnd({ animated: true })}
+        contentContainerStyle={{ paddingTop: insets.top + TOP_GAP, paddingBottom: 24 }}>
+        <View className="w-full max-w-[520px] gap-6 self-center px-5">
+          <ScreenHeader title="Assistente" />
+
+          {error || settings.error ? (
+            <ErrorState message={friendlyError(error ?? settings.error)} onRetry={retry} />
+          ) : loading ? (
+            <LoadingState />
+          ) : !hasConsent ? (
+            <ConsentCard
+              summary={summary}
+              loading={consent.isPending}
+              onAccept={() => userId && consent.mutate({ userId, allowed: true })}
+            />
+          ) : (
+            <>
+              {/* Análise do mês */}
+              <Glass tint="amber" className="gap-3 p-5">
+                <View className="flex-row items-center gap-2">
+                  <Sparkles size={16} color={colors.primary} strokeWidth={2.25} />
+                  <AppText variant="heading">Análise de {monthName}</AppText>
+                </View>
+                {analysis ? (
+                  <>
+                    <AiText text={analysis.text} color={CREAM} />
+                    <AppText variant="caption" style={{ color: CREAM }}>
+                      Gerada em {new Date(analysis.createdAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
+                    </AppText>
+                  </>
+                ) : (
+                  <AppText style={{ color: CREAM }}>
+                    O que foi bem, o que pede atenção e os 3 próximos passos, com base nos seus números deste mês.
+                  </AppText>
+                )}
+                {analysisAsk.error && <AppText tone="expense">{errorText(analysisAsk.error)}</AppText>}
+                <PrimaryButton
+                  label={analysis ? 'Gerar de novo (usa 1 pergunta)' : 'Gerar análise do mês (usa 1 pergunta)'}
+                  variant={analysis ? 'ghost' : 'primary'}
+                  onPress={generateAnalysis}
+                  loading={analysisAsk.isPending}
+                  disabled={busy || left === 0}
+                />
+              </Glass>
+
+              {/* Conversa */}
+              <View className="gap-3">
+                <AppText variant="heading">Pergunte</AppText>
+                {messages.length === 0 && (
+                  <View className="flex-row flex-wrap gap-2">
+                    {SUGGESTIONS.map((suggestion) => (
+                      <Pressable
+                        key={suggestion}
+                        onPress={() => send(suggestion)}
+                        disabled={busy || left === 0}
+                        accessibilityRole="button"
+                        className="rounded-2xl border px-3 py-2 active:opacity-70"
+                        style={{ borderColor: 'rgba(245,195,59,0.35)', backgroundColor: 'rgba(245,195,59,0.06)' }}>
+                        <AppText variant="label" style={{ color: CREAM }}>
+                          {suggestion}
+                        </AppText>
+                      </Pressable>
+                    ))}
+                  </View>
+                )}
+                {messages.map((message, index) =>
+                  message.role === 'user' ? (
+                    <View
+                      key={index}
+                      className="max-w-[85%] self-end rounded-3xl rounded-br-md px-4 py-3"
+                      style={{ backgroundColor: 'rgba(245,195,59,0.16)', borderWidth: 1, borderColor: 'rgba(245,195,59,0.28)' }}>
+                      <AppText>{message.content}</AppText>
+                    </View>
+                  ) : (
+                    <Glass key={index} radius={24} className="max-w-[92%] gap-1 self-start px-4 py-3">
+                      <AppText variant="caption" tone="primary" className="font-sans-semibold">
+                        Heidrun
+                      </AppText>
+                      <AiText text={message.content} />
+                    </Glass>
+                  ),
+                )}
+                {ask.isPending && (
+                  <View className="flex-row items-center gap-2 self-start px-1" accessibilityLiveRegion="polite">
+                    <ActivityIndicator color={colors.primary} size="small" />
+                    <AppText tone="muted">Pensando…</AppText>
+                  </View>
+                )}
+                {chatError && (
+                  <AppText tone="expense" accessibilityLiveRegion="polite">
+                    {chatError}
+                  </AppText>
+                )}
+              </View>
+
+              <AppText variant="caption" tone="muted">
+                Respostas geradas por IA com base no resumo dos seus números. Podem conter erros: confira os valores antes de
+                decidir. É educação financeira, não recomendação de investimento.
+              </AppText>
+            </>
+          )}
+        </View>
+      </ScrollView>
+
+      {hasConsent && !loading && (
+        <View className="w-full max-w-[520px] gap-1.5 self-center px-4 pt-2" style={{ paddingBottom: Math.max(insets.bottom, 12) }}>
+          <Glass radius={26} style={{ boxShadow: `${glass.innerShadow}, ${glass.dropShadow}` }}>
+            <View className="flex-row items-end gap-2 py-1.5 pl-4 pr-1.5">
+              <TextInput
+                value={draft}
+                onChangeText={setDraft}
+                placeholder={left === 0 ? 'Limite de hoje atingido' : 'Pergunte sobre o seu dinheiro…'}
+                placeholderTextColor="#7D776B"
+                selectionColor={colors.primary}
+                multiline
+                maxLength={1500}
+                editable={left !== 0}
+                accessibilityLabel="Sua pergunta"
+                className="max-h-[120px] min-h-[44px] flex-1 py-2.5 font-sans text-[16px] text-ink"
+                style={{ outlineStyle: 'none' } as object}
+              />
+              <Pressable
+                onPress={() => send(draft)}
+                disabled={!draft.trim() || busy || left === 0}
+                accessibilityRole="button"
+                accessibilityLabel="Enviar pergunta"
+                className="h-11 w-11 items-center justify-center rounded-full bg-primary active:scale-95"
+                style={{ opacity: !draft.trim() || busy || left === 0 ? 0.4 : 1 }}>
+                <ArrowUp size={20} color={colors.onPrimary} strokeWidth={2.5} />
+              </Pressable>
+            </View>
+          </Glass>
+          {left !== null && (
+            <AppText variant="caption" tone="muted" className="text-center">
+              {left === 0 ? 'O limite volta amanhã.' : `Restam ${left} ${left === 1 ? 'pergunta' : 'perguntas'} hoje`}
+            </AppText>
+          )}
+        </View>
+      )}
+    </KeyboardAvoidingView>
+  );
+}

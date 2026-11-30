@@ -6,7 +6,9 @@ import { AppText } from '@/components/ui/app-text';
 import { Glass } from '@/components/ui/glass';
 import { PrimaryButton } from '@/components/ui/primary-button';
 import { useSession } from '@/features/auth/session-provider';
-import { useSettings } from '@/features/finance/api';
+import { useSetAiConsent } from '@/features/ai/api';
+import { friendlyError, useSettings } from '@/features/finance/api';
+import { confirmAction } from '@/lib/confirm';
 import { GOALS } from '@/features/profile/goals';
 import { formatBRDate } from '@/lib/dates';
 import { formatBRL } from '@/lib/money';
@@ -16,6 +18,8 @@ import { supabase } from '@/lib/supabase';
 export default function SettingsScreen() {
   const { session } = useSession();
   const settings = useSettings();
+  const aiConsent = useSetAiConsent();
+  const consentAt = settings.data?.ai_consent_at;
 
   return (
     <Screen>
@@ -72,6 +76,32 @@ export default function SettingsScreen() {
         <AppText variant="heading">Contas fixas</AppText>
         <AppText tone="muted">Aluguel, assinaturas, salário: o que o app lança sozinho todo mês.</AppText>
         <PrimaryButton label="Ver contas fixas" variant="ghost" onPress={() => router.push('/contas-fixas')} />
+      </View>
+
+      <View className="gap-3">
+        <AppText variant="heading">Assistente de IA</AppText>
+        <AppText tone="muted">
+          {consentAt
+            ? `Autorizado em ${formatBRDate(consentAt.slice(0, 10))}. A cada pergunta, o app envia um resumo dos seus números (sem nome, e-mail ou descrição dos gastos).`
+            : 'Desligado. Ao abrir, o app explica o que é enviado e pede sua autorização.'}
+        </AppText>
+        <PrimaryButton label="Abrir assistente" variant="ghost" onPress={() => router.push('/assistente')} />
+        {consentAt && session && (
+          <PrimaryButton
+            label="Revogar autorização"
+            variant="danger"
+            loading={aiConsent.isPending}
+            onPress={() =>
+              confirmAction(
+                'Revogar autorização?',
+                'O assistente para de receber o resumo dos seus números. As dicas comuns continuam funcionando.',
+                'Revogar',
+                () => aiConsent.mutate({ userId: session.user.id, allowed: false }),
+              )
+            }
+          />
+        )}
+        {aiConsent.error && <AppText tone="expense">{friendlyError(aiConsent.error)}</AppText>}
       </View>
 
       <View className="gap-3">

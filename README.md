@@ -23,6 +23,7 @@ cada arquivo de `supabase/migrations/` (cole o conteúdo inteiro e clique em **R
 3. `20261130180000_contas_fixas_parcelas.sql`: contas fixas (recorrentes) e compras parceladas
 4. `20261201090000_cartoes_recebimentos.sql`: cartões de crédito (fatura) e recebimentos por dia útil
 5. `20261201120000_investimentos.sql`: caixinhas e aplicações (guardar, resgatar, rendimento)
+6. `20261201150000_agente_dicas.sql`: autorização e limite diário do assistente de IA
 
 **2. Chaves.** Copie `.env.example` para `.env` e preencha com a URL do projeto e a chave
 **publicável** (publishable/anon). Elas ficam no botão **Connect** do painel do Supabase.
@@ -65,6 +66,7 @@ src/
     investimento.tsx         # detalhe de uma caixinha/aplicação: saldo, meta e histórico
     investimento-editar.tsx  # criar/editar caixinha ou aplicação
     movimentacao.tsx         # guardar, resgatar ou atualizar o valor (rendimento)
+    assistente.tsx           # assistente de IA: autorização, análise do mês e chat
     contas-fixas.tsx  # gastos que o app lança sozinho todo mês
     recebimentos.tsx  # salário e entradas (dia fixo ou N-ésimo dia útil)
     cartoes.tsx       # cartões de crédito holográficos: próxima fatura e, no verso, limite e faturas
@@ -76,6 +78,7 @@ src/
     profile/        # objetivos e orçamento sugerido
     insights/       # motor de dicas: 5 etapas, regras (orçamento, dívidas, patrimônio) com "por quê" e fonte
     dashboard/      # blocos da tela inicial
+    ai/             # assistente de IA: resumo enviado (testado), chamada da função, telas
     investments/    # caixinhas e aplicações: cálculos (saldo, meta, rendimento) + testes
     cards/          # cartão holográfico (inclina com o dedo, foil "Fragmentos", vira com um toque)
   lib/              # utilitários: supabase, datas, dinheiro, tipos do banco
@@ -93,6 +96,20 @@ sem dívidas caras → reserva → objetivos → patrimônio crescendo. Cada dic
   **revise a cada 2 ou 3 meses**.
 - O app faz educação financeira, não recomendação de investimento (Resolução CVM 19): nunca indica um
   produto ou instituição específicos.
+
+## Assistente de IA (Claude Haiku 5.5)
+
+Chat e análise do mês na aba Dicas (`src/app/assistente.tsx`). Como funciona:
+
+- O app monta um **resumo só com números** (`src/features/ai/summary.ts`): sem nome, e-mail, aniversário,
+  descrição dos gastos ou nome dos cartões. A tela de autorização mostra exatamente esse JSON.
+- Quem fala com a IA é a função **`supabase/functions/dicas-ia`** (no servidor). Ela confere o login, a
+  autorização da pessoa (`user_settings.ai_consent_at`) e o limite de **20 perguntas por dia**
+  (`consume_ai_quota`), e só então chama a Anthropic. O "por quê" das regras do agente vem de `docs/pesquisa-dicas.md`.
+- A chave fica **só** no cofre do Supabase (segredo `ANTHROPIC_API_KEY`). Nunca no app nem no GitHub.
+- Publicar a função: Supabase → Edge Functions → Deploy a new function → Via editor → nome `dicas-ia` →
+  colar `supabase/functions/dicas-ia/index.ts` → Deploy.
+- Testes da função (precisa do Deno): `deno test --allow-env --node-modules-dir=none supabase/functions/dicas-ia/`
 
 ## Design: "Âmbar Líquido" (liquid glass)
 

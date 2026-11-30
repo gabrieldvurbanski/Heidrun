@@ -2,6 +2,7 @@ import { useCategories, useCreditCards, useFutureCharges, useRecurringRules, use
 import { useInvestmentMovements, useInvestments } from '@/features/investments/api';
 import { monthEnd, monthStart, todayISO, yearStart } from '@/lib/dates';
 import { buildTipsPlan, type TipsPlan } from './engine';
+import type { InsightInput } from './types';
 
 /** Período buscado pelo painel e pelas dicas (mesma chave de cache, então busca uma vez só). */
 export function dashboardRange(today: string) {
@@ -30,9 +31,9 @@ export function useInsights() {
   const isReady =
     queries.every((query) => query.data !== undefined) && optional.every((query) => query.data !== undefined || query.isError);
 
-  const plan: TipsPlan | null =
+  const input: InsightInput | null =
     isReady && settings.data
-      ? buildTipsPlan({
+      ? {
           today,
           profile: settings.data,
           transactions: transactions.data!,
@@ -42,8 +43,9 @@ export function useInsights() {
           cards: cards.data!,
           investments: investments.data ?? [],
           investmentMovements: movements.data ?? [],
-        })
+        }
       : null;
+  const plan: TipsPlan | null = input ? buildTipsPlan(input) : null;
 
-  return { insights: plan?.insights ?? [], stage: plan?.stage ?? null, isReady, error, retry: () => [...queries, ...optional].forEach((query) => query.refetch()) };
+  return { insights: plan?.insights ?? [], stage: plan?.stage ?? null, plan, input, isReady, error, retry: () => [...queries, ...optional].forEach((query) => query.refetch()) };
 }
