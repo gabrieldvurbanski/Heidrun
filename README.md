@@ -162,3 +162,7 @@ do líquido é quanto do orçamento ainda resta no mês.
 TypeScript · Expo SDK 58 (React Native 0.88) · Expo Router · NativeWind 4 (Tailwind 3) ·
 expo-blur · react-native-svg · Reanimated · lucide-react-native · Geist + Sora ·
 Supabase (Postgres + RLS + Auth) · TanStack Query · React Hook Form + Zod · Vitest.
+
+## App Android (APK)
+
+Passo a passo em [`docs/apk-android.md`](docs/apk-android.md): o APK é gerado na nuvem da Expo (EAS Build, perfil `preview`).

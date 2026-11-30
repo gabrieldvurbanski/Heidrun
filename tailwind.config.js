@@ -5,7 +5,9 @@
 const token = (name) => `rgb(var(--color-${name}) / <alpha-value>)`;
 
 module.exports = {
-  content: ['./src/**/*.{ts,tsx}'],
+  // Os testes ficam de fora: eles têm textos de exemplo (ex.: datas de OFX como "[-3:BRT]")
+  // que o Tailwind confundiria com classes e viraria CSS inválido (quebra o app Android).
+  content: ['./src/**/*.{ts,tsx}', '!./src/**/*.test.{ts,tsx}'],
   presets: [require('nativewind/preset')],
   theme: {
     extend: {
