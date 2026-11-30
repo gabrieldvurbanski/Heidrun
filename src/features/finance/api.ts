@@ -4,12 +4,13 @@
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { Database, RecurringRule, Transaction, UserSettings } from '@/lib/database.types';
+import type { CreditCard, Database, RecurringRule, Transaction, UserSettings } from '@/lib/database.types';
 import { todayISO } from '@/lib/dates';
 import { supabase } from '@/lib/supabase';
 
 type TransactionInsert = Database['public']['Tables']['transactions']['Insert'];
 type RecurringRuleInsert = Database['public']['Tables']['recurring_rules']['Insert'];
+type CreditCardInsert = Database['public']['Tables']['credit_cards']['Insert'];
 
 export const queryKeys = {
   settings: ['settings'] as const,
@@ -18,7 +19,9 @@ export const queryKeys = {
   transactions: ['transactions'] as const,
   transactionsBetween: (from: string, to: string) => ['transactions', from, to] as const,
   transaction: (id: string) => ['transactions', 'one', id] as const,
-  futureInstallments: (after: string) => ['transactions', 'future-installments', after] as const,
+  futureCharges: (after: string) => ['transactions', 'future-charges', after] as const,
+  cards: ['credit-cards'] as const,
+  openCardCharges: (from: string) => ['transactions', 'open-card-charges', from] as const,
   recurringRules: ['recurring-rules'] as const,
 };
 
@@ -60,7 +63,10 @@ export function useCategories() {
   });
 }
 
-/** Lançamentos entre duas datas (inclusive), do mais novo para o mais antigo. */
+/**
+ * Lançamentos COBRADOS entre duas datas (inclusive), do mais novo para o mais antigo.
+ * Usa a data de cobrança: compra no cartão aparece no mês da fatura.
+ */
 export function useTransactionsBetween(from: string, to: string) {
   return useQuery({
     queryKey: queryKeys.transactionsBetween(from, to),
@@ -69,8 +75,9 @@ export function useTransactionsBetween(from: string, to: string) {
         await supabase
           .from('transactions')
           .select('*')
-          .gte('occurred_on', from)
-          .lte('occurred_on', to)
+          .gte('charged_on', from)
+          .lte('charged_on', to)
+          .order('charged_on', { ascending: false })
           .order('occurred_on', { ascending: false })
           .order('created_at', { ascending: false }),
       ),
@@ -156,18 +163,72 @@ export function useRecurringRules() {
   });
 }
 
-/** Parcelas com data depois de `after` (usado pelas dicas sobre dívidas futuras). */
-export function useFutureInstallments(after: string) {
+/** Gastos que serão cobrados depois de `after` (parcelas, compras no cartão): para "próximo mês" e dicas. */
+export function useFutureCharges(after: string) {
   return useQuery({
-    queryKey: queryKeys.futureInstallments(after),
+    queryKey: queryKeys.futureCharges(after),
     queryFn: async () =>
       unwrap(
         await supabase
           .from('transactions')
-          .select('amount_cents, occurred_on, installment_group_id')
-          .not('installment_group_id', 'is', null)
-          .gt('occurred_on', after),
+          .select('amount_cents, charged_on, installment_group_id, credit_card_id')
+          .eq('type', 'expense')
+          .gt('charged_on', after),
       ),
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Cartões de crédito
+// ---------------------------------------------------------------------------
+
+/** Cartões ativos (os arquivados ficam de fora). */
+export function useCreditCards() {
+  return useQuery({
+    queryKey: queryKeys.cards,
+    queryFn: async () =>
+      unwrap(await supabase.from('credit_cards').select('*').is('archived_at', null).order('created_at')),
+  });
+}
+
+/** Compras no cartão ainda não pagas (cobrança de `from` em diante): faturas abertas e limite usado. */
+export function useOpenCardCharges(from: string) {
+  return useQuery({
+    queryKey: queryKeys.openCardCharges(from),
+    queryFn: async () =>
+      unwrap(
+        await supabase
+          .from('transactions')
+          .select('amount_cents, charged_on, credit_card_id')
+          .not('credit_card_id', 'is', null)
+          .gte('charged_on', from),
+      ),
+  });
+}
+
+/** Cria (sem id) ou edita (com id) um cartão. */
+export function useSaveCreditCard() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, ...values }: CreditCardInsert & { id?: string }): Promise<CreditCard> => {
+      if (id) return unwrapRow<CreditCard>(await supabase.from('credit_cards').update(values).eq('id', id).select().single());
+      return unwrapRow<CreditCard>(await supabase.from('credit_cards').insert(values).select().single());
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.cards });
+      queryClient.invalidateQueries({ queryKey: queryKeys.transactions });
+    },
+  });
+}
+
+/** Arquiva o cartão: some das listas, mas as compras antigas continuam no histórico. */
+export function useArchiveCreditCard() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      unwrap(await supabase.from('credit_cards').update({ archived_at: new Date().toISOString() }).eq('id', id));
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.cards }),
   });
 }
 
@@ -241,5 +302,6 @@ export function friendlyError(error: unknown): string {
   if (/password should be at least/i.test(message)) return 'A senha precisa ter pelo menos 6 caracteres.';
   if (/rate limit|too many/i.test(message)) return 'Muitas tentativas seguidas. Espere um minuto e tente de novo.';
   if (/network|fetch/i.test(message)) return 'Sem conexão com o servidor. Confira sua internet e tente de novo.';
+  if (/limite de 7 cartões/i.test(message)) return 'Você já tem 7 cartões. Arquive um para cadastrar outro.';
   return 'Algo deu errado. Tente de novo em instantes.';
 }

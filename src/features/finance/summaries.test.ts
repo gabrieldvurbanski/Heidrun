@@ -5,7 +5,7 @@ import { categorySlices, inRange, spendingHistory, totals } from './summaries';
 const tx = (type: 'income' | 'expense', amount: number, date: string, category: string | null = null) => ({
   type,
   amount_cents: amount,
-  occurred_on: date,
+  charged_on: date,
   category_id: category,
 });
 

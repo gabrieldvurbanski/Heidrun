@@ -70,6 +70,13 @@ export type Transaction = {
   description: string | null;
   account_id: string;
   category_id: string | null;
+  /** Cartão usado (só em gastos). */
+  credit_card_id: string | null;
+  /**
+   * Quando o dinheiro sai de fato. Sem cartão = occurred_on; com cartão = vencimento da fatura.
+   * Calculado pelo banco. Orçamento, painel e dicas usam ESTA data.
+   */
+  charged_on: string;
   /** Veio de uma conta fixa (lançado automaticamente). */
   recurring_rule_id: string | null;
   /** Parcela de uma compra parcelada: grupo, número (1..N) e total de parcelas. */
@@ -89,12 +96,30 @@ export type RecurringRule = {
   description: string;
   account_id: string;
   category_id: string | null;
-  day_of_month: number;
+  /** Cartão (ex.: assinatura cobrada no cartão). */
+  credit_card_id: string | null;
+  /** Dia fixo do mês... */
+  day_of_month: number | null;
+  /** ...ou N-ésimo dia útil (exatamente um dos dois). */
+  business_day: number | null;
   starts_on: string;
   /** Vazio = repete para sempre. */
   ends_on: string | null;
   /** Até que data já foi lançada automaticamente. */
   generated_through: string | null;
+  created_at: string;
+};
+
+/** Cartão de crédito: a compra é cobrada no vencimento da fatura. */
+export type CreditCard = {
+  id: string;
+  user_id: string;
+  name: string;
+  closing_day: number;
+  due_day: number;
+  limit_cents: number | null;
+  payment_account_id: string;
+  archived_at: string | null;
   created_at: string;
 };
 
@@ -105,7 +130,8 @@ export type Database = {
       accounts: Table<Account, 'name'>;
       categories: Table<Category, 'name' | 'type'>;
       transactions: Table<Transaction, 'type' | 'amount_cents' | 'account_id'>;
-      recurring_rules: Table<RecurringRule, 'type' | 'amount_cents' | 'description' | 'account_id' | 'day_of_month' | 'starts_on'>;
+      recurring_rules: Table<RecurringRule, 'type' | 'amount_cents' | 'description' | 'account_id' | 'starts_on'>;
+      credit_cards: Table<CreditCard, 'name' | 'closing_day' | 'due_day' | 'payment_account_id'>;
     };
     Views: { [_ in never]: never };
     Functions: {

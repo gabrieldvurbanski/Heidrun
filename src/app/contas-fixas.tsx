@@ -10,7 +10,8 @@ import { AppText } from '@/components/ui/app-text';
 import { Glass } from '@/components/ui/glass';
 import { IconButton } from '@/components/ui/icon-button';
 import { PrimaryButton } from '@/components/ui/primary-button';
-import { friendlyError, useAccounts, useRecurringRules, useStopRecurringRule } from '@/features/finance/api';
+import { friendlyError, useAccounts, useCreditCards, useRecurringRules, useStopRecurringRule } from '@/features/finance/api';
+import { describeSchedule } from '@/features/finance/cards';
 import type { RecurringRule } from '@/lib/database.types';
 import { formatShortDate, todayISO } from '@/lib/dates';
 import { formatBRL } from '@/lib/money';
@@ -33,13 +34,19 @@ export default function FixedBillsScreen() {
   const rules = useRecurringRules();
   const accounts = useAccounts();
   const stop = useStopRecurringRule();
+  const cards = useCreditCards();
 
   const today = todayISO();
   const isActive = (rule: RecurringRule) => !rule.ends_on || rule.ends_on > today;
-  const active = (rules.data ?? []).filter(isActive);
-  const ended = (rules.data ?? []).filter((rule) => !isActive(rule));
+  // Esta tela mostra os GASTOS fixos; recebimentos têm a tela deles.
+  const expenses = (rules.data ?? []).filter((rule) => rule.type === 'expense');
+  const active = expenses.filter(isActive);
+  const ended = expenses.filter((rule) => !isActive(rule));
   const monthlyExpenses = active.filter((rule) => rule.type === 'expense').reduce((sum, rule) => sum + rule.amount_cents, 0);
-  const accountName = (id: string) => accounts.data?.find((account) => account.id === id)?.name ?? 'Conta';
+  const paidWith = (rule: RecurringRule) =>
+    (rule.credit_card_id && cards.data?.find((card) => card.id === rule.credit_card_id)?.name) ||
+    accounts.data?.find((account) => account.id === rule.account_id)?.name ||
+    'Conta';
 
   return (
     <ScrollView contentContainerStyle={{ paddingTop: insets.top + TOP_GAP, paddingBottom: insets.bottom + 32 }}>
@@ -49,7 +56,7 @@ export default function FixedBillsScreen() {
           <AppText variant="title">Contas fixas</AppText>
         </View>
         <AppText tone="muted">
-          O que se repete todo mês. O app lança sozinho no dia certo, e o reservatório já desconta o que ainda vai vencer.
+          Gastos que se repetem todo mês. O app lança sozinho no dia certo, e o reservatório já desconta o que ainda vai vencer.
         </AppText>
 
         {rules.error ? (
@@ -60,7 +67,7 @@ export default function FixedBillsScreen() {
           <EmptyState
             icon={Repeat}
             title="Nenhuma conta fixa ainda"
-            description="Aluguel, luz, internet, assinaturas, salário: cadastre uma vez e o app lança todo mês."
+            description="Aluguel, luz, internet, assinaturas: cadastre uma vez e o app lança todo mês."
           />
         ) : (
           <>
@@ -82,7 +89,7 @@ export default function FixedBillsScreen() {
                         {rule.description}
                       </AppText>
                       <AppText variant="caption" tone="muted">
-                        Todo dia {rule.day_of_month} · {accountName(rule.account_id)}
+                        {describeSchedule(rule)} · {paidWith(rule)}
                       </AppText>
                     </View>
                     <AppText variant="bodyStrong" tone={rule.type === 'income' ? 'income' : 'expense'} className="tabular-nums">

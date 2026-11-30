@@ -132,3 +132,22 @@ export function addMonths(iso: string, months: number): string {
 export function dayOf(iso: string): number {
   return Number(iso.slice(8, 10));
 }
+
+/**
+ * N-ésimo dia útil do mês (segunda a sexta; feriados ainda não contam).
+ * Se o mês tiver menos dias úteis que N, devolve o último dia útil. Igual à função do banco.
+ */
+export function nthBusinessDay(n: number, monthISO: string): string {
+  const start = monthStart(monthISO);
+  const end = monthEnd(start);
+  let found: string | null = null;
+  let count = 0;
+  for (let day = start; day <= end; day = addDays(day, 1)) {
+    const weekday = parseISODate(day).getDay(); // 0 = domingo, 6 = sábado
+    if (weekday === 0 || weekday === 6) continue;
+    found = day;
+    count += 1;
+    if (count === n) break;
+  }
+  return found ?? end;
+}

@@ -10,12 +10,28 @@ import { AppText } from '@/components/ui/app-text';
 import { Glass } from '@/components/ui/glass';
 import { IconButton } from '@/components/ui/icon-button';
 import { PrimaryButton } from '@/components/ui/primary-button';
-import { friendlyError, useCategories, useTransactionsBetween } from '@/features/finance/api';
+import { friendlyError, useCategories, useCreditCards, useTransactionsBetween } from '@/features/finance/api';
 import { totals } from '@/features/finance/summaries';
 import { TransactionRow } from '@/features/finance/transaction-row';
 import type { Transaction } from '@/lib/database.types';
-import { formatMonthName, formatRelativeDay, monthEnd, monthStart, todayISO } from '@/lib/dates';
+import { formatMonthName, formatRelativeDay, formatShortDate, monthEnd, monthStart, todayISO } from '@/lib/dates';
 import { formatBRL } from '@/lib/money';
+
+type Bill = { key: string; cardId: string; due: string; items: Transaction[]; totalCents: number };
+
+/** Compras no cartão agrupadas por fatura (cartão + vencimento), da que vence antes para a que vence depois. */
+function groupByBill(items: Transaction[]): Bill[] {
+  const bills = new Map<string, Bill>();
+  for (const item of items) {
+    if (!item.credit_card_id) continue;
+    const key = `${item.credit_card_id}-${item.charged_on}`;
+    const bill = bills.get(key) ?? { key, cardId: item.credit_card_id, due: item.charged_on, items: [], totalCents: 0 };
+    bill.items.push(item);
+    bill.totalCents += item.amount_cents;
+    bills.set(key, bill);
+  }
+  return [...bills.values()].sort((a, b) => (a.due < b.due ? -1 : 1));
+}
 
 /** Agrupa os lançamentos por dia, mantendo a ordem (mais novo primeiro). */
 function groupByDay(items: Transaction[]): { day: string; items: Transaction[] }[] {
@@ -33,9 +49,13 @@ export default function StatementScreen() {
   const currentMonth = monthStart(todayISO());
   const [month, setMonth] = useState(currentMonth);
   const isCurrentMonth = month === currentMonth;
+  // Dá para ver até 12 meses à frente (faturas e parcelas futuras).
+  const isLastMonth = month >= monthStart(currentMonth, 12);
 
   const transactions = useTransactionsBetween(month, monthEnd(month));
   const categories = useCategories();
+  const cards = useCreditCards();
+  const cardName = (id: string) => cards.data?.find((card) => card.id === id)?.name ?? 'Cartão';
 
   const categoryNames = new Map((categories.data ?? []).map((category) => [category.id, category.name]));
   const categoryName = (id: string | null) => (id ? categoryNames.get(id) : undefined) ?? 'Sem categoria';
@@ -51,7 +71,7 @@ export default function StatementScreen() {
         <AppText variant="heading" accessibilityRole="header">
           {monthTitle}
         </AppText>
-        <View style={{ opacity: isCurrentMonth ? 0.3 : 1 }} pointerEvents={isCurrentMonth ? 'none' : 'auto'}>
+        <View style={{ opacity: isLastMonth ? 0.3 : 1 }} pointerEvents={isLastMonth ? 'none' : 'auto'}>
           <IconButton icon={ChevronRight} label="Próximo mês" size="sm" onPress={() => setMonth(monthStart(month, 1))} />
         </View>
       </View>
@@ -71,14 +91,46 @@ export default function StatementScreen() {
           <EmptyState
             icon={ReceiptText}
             title={`Nada em ${formatMonthName(month).toLowerCase()}`}
-            description={isCurrentMonth ? 'Registre seu primeiro gasto do mês pelo botão +.' : 'Nenhum lançamento neste mês.'}
+            description={
+              isCurrentMonth
+                ? 'Registre seu primeiro gasto do mês pelo botão +.'
+                : month > currentMonth
+                  ? 'Nenhuma parcela ou fatura cobrada neste mês ainda.'
+                  : 'Nenhum lançamento neste mês.'
+            }
           />
           {isCurrentMonth && <PrimaryButton label="Registrar gasto" onPress={() => router.push('/novo-lancamento')} />}
         </View>
       ) : (
         <>
           <MonthTotals items={transactions.data} />
-          {groupByDay(transactions.data).map((group) => (
+          {/* Faturas dos cartões que vencem neste mês */}
+          {groupByBill(transactions.data).map((bill) => (
+            <View key={bill.key} className="gap-2">
+              <View className="flex-row items-baseline justify-between">
+                <AppText variant="label" tone="muted">
+                  Fatura {cardName(bill.cardId)} · vence {formatShortDate(bill.due)}
+                </AppText>
+                <AppText variant="label" tone="expense" className="tabular-nums">
+                  − {formatBRL(bill.totalCents)}
+                </AppText>
+              </View>
+              <Glass className="py-1">
+                {bill.items.map((item, index) => (
+                  <TransactionRow
+                    key={item.id}
+                    transaction={item}
+                    categoryName={categoryName(item.category_id)}
+                    meta={`compra ${item.occurred_on.slice(8, 10)}/${item.occurred_on.slice(5, 7)}`}
+                    isLast={index === bill.items.length - 1}
+                  />
+                ))}
+              </Glass>
+            </View>
+          ))}
+
+          {/* O resto, dia a dia */}
+          {groupByDay(transactions.data.filter((item) => !item.credit_card_id)).map((group) => (
             <View key={group.day} className="gap-2">
               <AppText variant="label" tone="muted">
                 {formatRelativeDay(group.day)}
@@ -89,7 +141,7 @@ export default function StatementScreen() {
                     key={item.id}
                     transaction={item}
                     categoryName={categoryName(item.category_id)}
-                    meta={item.occurred_on > todayISO() ? 'a vencer' : item.recurring_rule_id ? 'conta fixa' : undefined}
+                    meta={item.charged_on > todayISO() ? 'a vencer' : item.recurring_rule_id ? 'conta fixa' : undefined}
                     isLast={index === group.items.length - 1}
                   />
                 ))}

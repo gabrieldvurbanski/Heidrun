@@ -20,13 +20,15 @@ import {
   useCategories,
   useCreateInstallments,
   useCreateRecurringRule,
+  useCreditCards,
   useDeleteInstallmentGroup,
   useDeleteTransaction,
   useSaveTransaction,
   useTransaction,
 } from '@/features/finance/api';
+import { cardChargeDate } from '@/features/finance/cards';
 import { MAX_INSTALLMENTS, MIN_INSTALLMENTS, splitInstallments } from '@/features/finance/installments';
-import { addDays, dayOf, formatBRDate, parseBRDate, todayISO } from '@/lib/dates';
+import { addDays, dayOf, formatBRDate, formatShortDate, parseBRDate, todayISO } from '@/lib/dates';
 import { uuidV4 } from '@/lib/uuid';
 import { centsFromDigits, formatBRL } from '@/lib/money';
 import { useTheme } from '@/theme/theme-provider';
@@ -37,7 +39,8 @@ const schema = z
     amountCents: z.number().int().min(1, 'Digite um valor maior que zero.'),
     description: z.string().trim().max(80, 'Use no máximo 80 caracteres.'),
     categoryId: z.string({ message: 'Escolha uma categoria.' }).min(1, 'Escolha uma categoria.'),
-    accountId: z.string({ message: 'Escolha uma conta.' }).min(1, 'Escolha uma conta.'),
+    // "Pagar com": o id de uma conta, ou "card:<id>" para um cartão de crédito.
+    accountId: z.string({ message: 'Escolha como pagou.' }).min(1, 'Escolha como pagou.'),
     dateChoice: z.enum(['today', 'yesterday', 'other']),
     customDate: z.string(),
     // Só uma vez | todo mês (conta fixa) | parcelado
@@ -98,6 +101,7 @@ export default function TransactionFormScreen() {
   const editingId = params.id;
 
   const accounts = useAccounts();
+  const cards = useCreditCards();
   const categories = useCategories();
   const existing = useTransaction(editingId);
   const save = useSaveTransaction();
@@ -142,7 +146,7 @@ export default function TransactionFormScreen() {
       amountCents: loaded.amount_cents,
       description: loaded.description ?? '',
       categoryId: loaded.category_id ?? '',
-      accountId: loaded.account_id,
+      accountId: loaded.credit_card_id ? `card:${loaded.credit_card_id}` : loaded.account_id,
       ...dateToChoice(loaded.occurred_on),
       repeat: 'once', // ao editar, mexemos só neste lançamento
       installmentCount: '',
@@ -152,7 +156,18 @@ export default function TransactionFormScreen() {
   const categoryOptions = (categories.data ?? [])
     .filter((category) => category.type === type)
     .map((category) => ({ value: category.id, label: category.name }));
-  const accountOptions = (accounts.data ?? []).map((account) => ({ value: account.id, label: account.name }));
+  // Contas sempre; cartões só para gastos.
+  const accountOptions = [
+    ...(accounts.data ?? []).map((account) => ({ value: account.id, label: account.name })),
+    ...(type === 'expense' ? (cards.data ?? []).map((card) => ({ value: `card:${card.id}`, label: `${card.name} (cartão)` })) : []),
+  ];
+  const selectedCard = accountId.startsWith('card:') ? cards.data?.find((card) => `card:${card.id}` === accountId) : undefined;
+
+  /** Traduz o "Pagar com" para o banco: conta que paga + cartão (se houver). */
+  const paymentFor = (choice: string) => {
+    const card = choice.startsWith('card:') ? cards.data?.find((c) => `card:${c.id}` === choice) : undefined;
+    return card ? { account_id: card.payment_account_id, credit_card_id: card.id } : { account_id: choice, credit_card_id: null };
+  };
 
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
@@ -169,7 +184,7 @@ export default function TransactionFormScreen() {
         amount_cents: values.amountCents,
         description: description ?? categoryName(values.categoryId),
         category_id: values.categoryId,
-        account_id: values.accountId,
+        ...paymentFor(values.accountId),
         day_of_month: dayOf(date),
         starts_on: date,
       });
@@ -185,7 +200,7 @@ export default function TransactionFormScreen() {
           occurred_on: part.date,
           description: `${label} (${part.number}/${count})`,
           category_id: values.categoryId,
-          account_id: values.accountId,
+          ...paymentFor(values.accountId),
           installment_group_id: groupId,
           installment_number: part.number,
           installment_count: count,
@@ -198,7 +213,7 @@ export default function TransactionFormScreen() {
         amount_cents: values.amountCents,
         description,
         category_id: values.categoryId,
-        account_id: values.accountId,
+        ...paymentFor(values.accountId),
         occurred_on: date,
       });
     }
@@ -208,6 +223,10 @@ export default function TransactionFormScreen() {
   const isLoading = accounts.isPending || categories.isPending || (Boolean(editingId) && existing.isPending);
   const loadError = accounts.error ?? categories.error ?? existing.error;
   const actionError = save.error ?? remove.error ?? createRule.error ?? createInstallments.error ?? removeGroup.error;
+  const customDate = useWatch({ control, name: 'customDate' });
+  const chosenDate =
+    dateChoice === 'today' ? todayISO() : dateChoice === 'yesterday' ? addDays(todayISO(), -1) : parseBRDate(customDate);
+  const billPreview = selectedCard && chosenDate ? cardChargeDate(chosenDate, selectedCard) : null;
   const isSaving = save.isPending || createRule.isPending || createInstallments.isPending;
   const installmentPreview =
     repeat === 'installments' && installmentCount >= MIN_INSTALLMENTS && amountCents > 0
@@ -251,6 +270,7 @@ export default function TransactionFormScreen() {
                       onChange={(value) => {
                         field.onChange(value);
                         setValue('categoryId', ''); // categorias de gasto e de entrada são diferentes
+                        if (value === 'income' && accountId.startsWith('card:') && firstAccountId) setValue('accountId', firstAccountId);
                       }}
                     />
                   </View>
@@ -381,7 +401,7 @@ export default function TransactionFormScreen() {
                 name="accountId"
                 render={({ field }) => (
                   <ChipSelect
-                    label="Conta"
+                    label={type === 'expense' ? 'Pagar com' : 'Cai na conta'}
                     options={accountOptions}
                     value={field.value}
                     onChange={field.onChange}
@@ -389,6 +409,12 @@ export default function TransactionFormScreen() {
                   />
                 )}
               />
+              {selectedCard && billPreview && (
+                <AppText tone="primary" className="font-sans-semibold">
+                  {repeat === 'installments' ? '1ª parcela na fatura' : 'Entra na fatura'} do {selectedCard.name} que vence em{' '}
+                  {formatShortDate(billPreview)}.
+                </AppText>
+              )}
 
               <Controller
                 control={control}

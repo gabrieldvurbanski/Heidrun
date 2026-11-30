@@ -12,8 +12,8 @@ import { QuickActions } from '@/features/dashboard/quick-actions';
 import { RecentTransactions } from '@/features/dashboard/recent-transactions';
 import { SpendingHistory } from '@/features/dashboard/spending-history';
 import { NoBudgetReservoir, SpendingReservoir } from '@/features/dashboard/spending-reservoir';
-import { friendlyError, useCategories, useFutureInstallments, useRecurringRules, useSettings, useTransactionsBetween } from '@/features/finance/api';
-import { nextMonthCommitments, upcomingThisMonth } from '@/features/finance/commitments';
+import { friendlyError, useCategories, useCreditCards, useFutureCharges, useRecurringRules, useSettings, useTransactionsBetween } from '@/features/finance/api';
+import { cardsById, nextMonthCommitments, upcomingThisMonth } from '@/features/finance/commitments';
 import { categorySlices, inRange, spendingHistory, totals } from '@/features/finance/summaries';
 import { InsightCard } from '@/features/insights/insight-card';
 import { dashboardRange, useInsights } from '@/features/insights/use-insights';
@@ -34,7 +34,8 @@ export default function DashboardScreen() {
   const categories = useCategories();
   const settings = useSettings();
   const rules = useRecurringRules();
-  const futureInstallments = useFutureInstallments(to);
+  const futureCharges = useFutureCharges(to);
+  const cards = useCreditCards();
   const { insights } = useInsights();
 
   const monthLabel = formatMonthName(today);
@@ -65,9 +66,11 @@ export default function DashboardScreen() {
   const monthItems = inRange(all, thisMonth, to);
   const yearItems = inRange(all, thisYear, to);
   // "Já gastou" = até hoje. O que tem data mais para frente no mês (parcelas, agendados) é "a vencer".
-  const { expenseCents } = totals(monthItems.filter((item) => item.occurred_on <= today));
-  const committedCents = upcomingThisMonth(rules.data, monthItems, today).reduce((sum, item) => sum + item.amountCents, 0);
-  const nextMonthCents = nextMonthCommitments(rules.data, futureInstallments.data ?? [], today);
+  // Pela data de cobrança: compra no cartão conta no mês em que a fatura vence.
+  const cardMap = cardsById(cards.data);
+  const { expenseCents } = totals(monthItems.filter((item) => item.charged_on <= today));
+  const committedCents = upcomingThisMonth(rules.data, monthItems, today, cardMap).reduce((sum, item) => sum + item.amountCents, 0);
+  const nextMonthCents = nextMonthCommitments(rules.data, futureCharges.data ?? [], today, cardMap);
   const topInsight = insights[0];
   const budgetCents = settings.data?.monthly_budget_cents ?? null;
 

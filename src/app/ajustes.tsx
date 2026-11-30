@@ -119,6 +119,18 @@ export default function SettingsScreen() {
           </View>
 
           <View className="gap-3">
+            <AppText variant="heading">Recebimentos</AppText>
+            <AppText tone="muted">Salário e outras entradas, com o dia em que caem (dia fixo ou dia útil).</AppText>
+            <PrimaryButton label="Ver recebimentos" variant="ghost" onPress={() => router.push('/recebimentos')} />
+          </View>
+
+          <View className="gap-3">
+            <AppText variant="heading">Cartões de crédito</AppText>
+            <AppText tone="muted">Até 7 cartões, com fechamento e vencimento. Compras contam no mês da fatura.</AppText>
+            <PrimaryButton label="Ver cartões" variant="ghost" onPress={() => router.push('/cartoes')} />
+          </View>
+
+          <View className="gap-3">
             <AppText variant="heading">Contas fixas</AppText>
             <AppText tone="muted">Aluguel, assinaturas, salário: o que o app lança sozinho todo mês.</AppText>
             <PrimaryButton label="Ver contas fixas" variant="ghost" onPress={() => router.push('/contas-fixas')} />

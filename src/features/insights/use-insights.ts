@@ -1,4 +1,4 @@
-import { useCategories, useFutureInstallments, useRecurringRules, useSettings, useTransactionsBetween } from '@/features/finance/api';
+import { useCategories, useCreditCards, useFutureCharges, useRecurringRules, useSettings, useTransactionsBetween } from '@/features/finance/api';
 import { monthEnd, monthStart, todayISO, yearStart } from '@/lib/dates';
 import { buildInsights } from './engine';
 
@@ -17,9 +17,10 @@ export function useInsights() {
   const transactions = useTransactionsBetween(from, to);
   const categories = useCategories();
   const rules = useRecurringRules();
-  const future = useFutureInstallments(to);
+  const future = useFutureCharges(to);
+  const cards = useCreditCards();
 
-  const queries = [settings, transactions, categories, rules, future];
+  const queries = [settings, transactions, categories, rules, future, cards];
   const error = queries.find((query) => query.error)?.error ?? null;
   const isReady = queries.every((query) => query.data !== undefined);
 
@@ -32,6 +33,7 @@ export function useInsights() {
           futureInstallments: future.data!,
           categories: categories.data!,
           rules: rules.data!,
+          cards: cards.data!,
         })
       : [];
 

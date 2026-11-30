@@ -9,8 +9,8 @@ const categories = [
 ];
 
 const tx = (amount: number, date: string, category: string | null = 'mercado', extra: Partial<InsightInput['transactions'][0]> = {}) => ({
-  type: 'expense' as const, amount_cents: amount, occurred_on: date, category_id: category, description: null,
-  recurring_rule_id: null, installment_group_id: null, ...extra,
+  type: 'expense' as const, amount_cents: amount, charged_on: date, category_id: category, description: null,
+  recurring_rule_id: null, installment_group_id: null, credit_card_id: null, ...extra,
 });
 
 /** 3 meses anteriores "normais": R$ 3.000/mês (R$ 1.500 moradia + R$ 1.000 mercado + R$ 500 restaurantes). */
@@ -41,7 +41,7 @@ describe('motor de dicas', () => {
   });
 
   it('conta fixa que ainda vai vencer pode estourar o orçamento', () => {
-    const rules = [{ id: 'r', type: 'expense' as const, amount_cents: 150000, description: 'Aluguel', day_of_month: 25, starts_on: '2026-01-01', ends_on: null, generated_through: '2026-11-18' }];
+    const rules = [{ id: 'r', type: 'expense' as const, amount_cents: 150000, description: 'Aluguel', day_of_month: 25, business_day: null, credit_card_id: null, starts_on: '2026-01-01', ends_on: null, generated_through: '2026-11-18' }];
     const insights = buildInsights(base({ rules, transactions: [...history, tx(300000, '2026-11-10')] }));
     expect(insights[0].title).toBe('As contas a vencer vão estourar o orçamento');
   });
@@ -90,7 +90,7 @@ describe('motor de dicas', () => {
   });
 
   it('parcelas futuras são alerta para quem quer sair das dívidas', () => {
-    const futureInstallments = [{ amount_cents: 45900, occurred_on: '2026-12-28', installment_group_id: 'g' }, { amount_cents: 45900, occurred_on: '2027-01-28', installment_group_id: 'g' }];
+    const futureInstallments = [{ amount_cents: 45900, charged_on: '2026-12-28', installment_group_id: 'g' }, { amount_cents: 45900, charged_on: '2027-01-28', installment_group_id: 'g' }];
     const debt = buildInsights(base({ futureInstallments }, { goals: ['get_out_of_debt'] })).find((i) => i.id === 'installments');
     expect(debt?.kind).toBe('alert');
     expect(debt?.body).toContain('janeiro de 2027');
@@ -98,9 +98,20 @@ describe('motor de dicas', () => {
 
   it('sem contas fixas cadastradas, sugere cadastrar; com contas, mostra o peso delas', () => {
     expect(ids(base())).toContain('no-fixed');
-    const rules = [{ id: 'r', type: 'expense' as const, amount_cents: 300000, description: 'Aluguel', day_of_month: 5, starts_on: '2026-01-01', ends_on: null, generated_through: '2026-11-18' }];
+    const rules = [{ id: 'r', type: 'expense' as const, amount_cents: 300000, description: 'Aluguel', day_of_month: 5, business_day: null, credit_card_id: null, starts_on: '2026-01-01', ends_on: null, generated_through: '2026-11-18' }];
     const fixed = buildInsights(base({ rules })).find((i) => i.id === 'fixed-costs');
     expect(fixed?.kind).toBe('alert'); // R$ 3.000 de R$ 5.000 = 60% da renda
+  });
+
+  it('recebimentos: renda vira a soma deles e avisa quantos dias faltam para o próximo', () => {
+    const salario = { id: 's', type: 'income' as const, amount_cents: 300000, description: 'Salário', day_of_month: null, business_day: 5, credit_card_id: null, starts_on: '2026-01-01', ends_on: null, generated_through: '2026-11-18' };
+    const adiantamento = { ...salario, id: 'a', amount_cents: 150000, description: 'Adiantamento', day_of_month: 20, business_day: null };
+    const insights = buildInsights(base({ rules: [salario, adiantamento] }, { monthly_income_cents: 100000 }));
+    const next = insights.find((i) => i.id === 'next-income');
+    expect(next?.title).toBe('Faltam 2 dias para Adiantamento'); // 18/11 -> 20/11
+    expect(next?.body).toContain('por dia');
+    // renda = 3.000 + 1.500 = 4.500 (> gastos médios de 3.000): não alerta "gastando mais do que ganha"
+    expect(insights.map((i) => i.id)).not.toContain('over-income');
   });
 
   it('dicas saem ordenadas por prioridade (alertas antes)', () => {

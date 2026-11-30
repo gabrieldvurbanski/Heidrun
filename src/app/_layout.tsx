@@ -87,6 +87,10 @@ function RootNavigator() {
         />
         <Stack.Screen name="ajustes" />
         <Stack.Screen name="contas-fixas" />
+        <Stack.Screen name="cartoes" />
+        <Stack.Screen name="cartao" />
+        <Stack.Screen name="recebimentos" />
+        <Stack.Screen name="recebimento" />
       </Stack.Protected>
       <Stack.Protected guard={isSignedIn}>
         <Stack.Screen name="perfil" />

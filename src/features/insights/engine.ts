@@ -9,17 +9,18 @@
  *   tip   = oportunidade ou orientação
  *   win   = está indo bem (reforço positivo)
  */
-import type { Category, GoalId, RecurringRule, Transaction, UserSettings } from '@/lib/database.types';
-import { dayOf, daysLeftInMonth, formatMonthName, monthEnd, monthStart } from '@/lib/dates';
+import type { Category, CreditCard, GoalId, RecurringRule, Transaction, UserSettings } from '@/lib/database.types';
+import { dayOf, daysLeftInMonth, formatMonthName, formatShortDate, monthEnd, monthStart, parseISODate } from '@/lib/dates';
 import { formatBRLWhole as brl, formatPercent } from '@/lib/money';
-import { upcomingThisMonth } from '@/features/finance/commitments';
+import { occurrenceIn } from '@/features/finance/cards';
+import { cardsById, upcomingThisMonth } from '@/features/finance/commitments';
 
 export type InsightKind = 'alert' | 'tip' | 'win';
 export type Insight = { id: string; kind: InsightKind; title: string; body: string; priority: number };
 
 type Movement = Pick<
   Transaction,
-  'type' | 'amount_cents' | 'occurred_on' | 'category_id' | 'description' | 'recurring_rule_id' | 'installment_group_id'
+  'type' | 'amount_cents' | 'charged_on' | 'category_id' | 'description' | 'recurring_rule_id' | 'installment_group_id' | 'credit_card_id'
 >;
 
 export type InsightInput = {
@@ -30,10 +31,15 @@ export type InsightInput = {
   >;
   /** Lançamentos dos últimos meses até o fim do mês atual (pode incluir datas futuras do mês). */
   transactions: Movement[];
-  /** Parcelas com data DEPOIS deste mês (para falar de dívidas futuras). */
-  futureInstallments: Pick<Transaction, 'amount_cents' | 'occurred_on' | 'installment_group_id'>[];
+  /** Gastos cobrados DEPOIS deste mês (parcelas, cartão). A regra de dívidas olha só as parcelas. */
+  futureInstallments: Pick<Transaction, 'amount_cents' | 'charged_on' | 'installment_group_id'>[];
   categories: Pick<Category, 'id' | 'name' | 'budget_group'>[];
-  rules: Pick<RecurringRule, 'id' | 'type' | 'amount_cents' | 'description' | 'day_of_month' | 'starts_on' | 'ends_on' | 'generated_through'>[];
+  rules: Pick<
+    RecurringRule,
+    'id' | 'type' | 'amount_cents' | 'description' | 'day_of_month' | 'business_day' | 'credit_card_id' | 'starts_on' | 'ends_on' | 'generated_through'
+  >[];
+  /** Cartões (para saber quando cada conta fixa no cartão é cobrada). */
+  cards?: Pick<CreditCard, 'id' | 'closing_day' | 'due_day'>[];
 };
 
 // ---------------------------------------------------------------------------
@@ -47,14 +53,14 @@ function context(input: InsightInput) {
   const { today, transactions } = input;
   const start = monthStart(today);
   const end = monthEnd(today);
-  const monthItems = transactions.filter((t) => t.occurred_on >= start && t.occurred_on <= end);
-  const spentSoFar = sumExpenses(monthItems.filter((t) => t.occurred_on <= today));
-  const upcomingCents = upcomingThisMonth(input.rules, monthItems, today).reduce((sum, u) => sum + u.amountCents, 0);
+  const monthItems = transactions.filter((t) => t.charged_on >= start && t.charged_on <= end);
+  const spentSoFar = sumExpenses(monthItems.filter((t) => t.charged_on <= today));
+  const upcomingCents = upcomingThisMonth(input.rules, monthItems, today, cardsById(input.cards)).reduce((sum, u) => sum + u.amountCents, 0);
 
   // Projeção do mês: o que é fixo (contas fixas e parcelas) conta inteiro;
   // o variável (dia a dia) é projetado pelo ritmo atual.
   const isFixed = (t: Movement) => Boolean(t.recurring_rule_id || t.installment_group_id);
-  const fixedSoFar = sumExpenses(monthItems.filter((t) => t.occurred_on <= today && isFixed(t)));
+  const fixedSoFar = sumExpenses(monthItems.filter((t) => t.charged_on <= today && isFixed(t)));
   const variableSoFar = spentSoFar - fixedSoFar;
   const elapsed = dayOf(today);
   const daysInMonth = dayOf(end);
@@ -64,7 +70,7 @@ function context(input: InsightInput) {
   const previousMonths = [1, 2, 3]
     .map((offset) => {
       const from = monthStart(today, -offset);
-      return transactions.filter((t) => t.occurred_on >= from && t.occurred_on <= monthEnd(from));
+      return transactions.filter((t) => t.charged_on >= from && t.charged_on <= monthEnd(from));
     })
     .filter((items) => sumExpenses(items) > 0);
   const average = (pick: (items: Movement[]) => number) =>
@@ -75,9 +81,14 @@ function context(input: InsightInput) {
   const byGroup = (items: Movement[], group: string) =>
     sumExpenses(items.filter((t) => t.category_id && groupOf.get(t.category_id) === group));
 
+  // Renda: a soma dos recebimentos cadastrados (se houver); senão, o valor do perfil.
+  const activeIncomeRules = input.rules.filter((r) => r.type === 'income' && (!r.ends_on || r.ends_on >= today));
+  const incomeFromRules = activeIncomeRules.reduce((sum, r) => sum + r.amount_cents, 0);
+
   return {
     monthItems, spentSoFar, upcomingCents, projection, elapsed, daysInMonth, previousMonths, average, avgExpense, byGroup,
-    income: input.profile.monthly_income_cents,
+    activeIncomeRules,
+    income: incomeFromRules > 0 ? incomeFromRules : input.profile.monthly_income_cents,
     budget: input.profile.monthly_budget_cents,
     goals: new Set<GoalId>(input.profile.goals),
     monthName: formatMonthName(today).toLowerCase(),
@@ -125,7 +136,7 @@ const spendingOverIncome: Rule = (_, c) => {
 /** Categoria que já passou da média dos últimos meses. */
 const categorySpike: Rule = (input, c) => {
   if (!c.previousMonths.length) return null;
-  const monthSoFar = c.monthItems.filter((t) => t.occurred_on <= input.today);
+  const monthSoFar = c.monthItems.filter((t) => t.charged_on <= input.today);
   return input.categories
     .map((category) => {
       const inCategory = (items: Movement[]) => sumExpenses(items.filter((t) => t.category_id === category.id));
@@ -192,17 +203,17 @@ const fixedCosts: Rule = (input, c) => {
 
 /** Ainda não cadastrou contas fixas. */
 const noFixedCosts: Rule = (input) => {
-  if (input.rules.length || !input.transactions.length) return null;
+  if (input.rules.some((r) => r.type === 'expense') || !input.transactions.length) return null;
   return { id: 'no-fixed', kind: 'tip', priority: 44, title: 'Cadastre suas contas fixas',
     body: 'Aluguel, luz, internet, assinaturas: ao registrar, escolha "Todo mês". Assim o app lança sozinho e o reservatório já desconta o que vai vencer.' };
 };
 
 /** Parcelas que ainda vão cair nos próximos meses. */
 const futureInstallments: Rule = (input, c) => {
-  const items = input.futureInstallments;
+  const items = input.futureInstallments.filter((i) => i.installment_group_id);
   if (!items.length) return null;
   const total = items.reduce((sum, i) => sum + i.amount_cents, 0);
-  const last = items.reduce((max, i) => (i.occurred_on > max ? i.occurred_on : max), items[0].occurred_on);
+  const last = items.reduce((max, i) => (i.charged_on > max ? i.charged_on : max), items[0].charged_on);
   const until = `${formatMonthName(last).toLowerCase()} de ${last.slice(0, 4)}`;
   if (c.goals.has('get_out_of_debt')) {
     return { id: 'installments', kind: 'alert', priority: 80, title: `Você tem ${brl(total)} em parcelas pela frente`,
@@ -254,9 +265,31 @@ const organizeHome: Rule = (_, c) => {
     body: 'Aluguel em Moradia, mercado em Mercado, luz e internet como contas fixas. No fim do mês, o gráfico "Para onde foi" mostra exatamente onde dá para cortar.' };
 };
 
+/** Próximo recebimento: quantos dias faltam e quanto dá para gastar por dia até lá. */
+const nextIncome: Rule = (input, c) => {
+  const next = c.activeIncomeRules
+    .flatMap((rule) =>
+      [monthStart(input.today), monthStart(input.today, 1)]
+        .map((month) => occurrenceIn(rule, month))
+        .filter((date) => date > input.today && date >= rule.starts_on && (!rule.ends_on || date <= rule.ends_on))
+        .map((date) => ({ rule, date })),
+    )
+    .sort((a, b) => (a.date < b.date ? -1 : 1))[0];
+  if (!next) return null;
+  const days = Math.round((parseISODate(next.date).getTime() - parseISODate(input.today).getTime()) / 86_400_000);
+  const when = days === 1 ? `Amanhã cai ${next.rule.description}` : `Faltam ${days} dias para ${next.rule.description}`;
+  let body = `${brl(next.rule.amount_cents)} em ${formatShortDate(next.date)}.`;
+  // Quanto dá para gastar por dia até lá, sem estourar o orçamento (só se o recebimento for neste mês).
+  if (c.budget && next.date <= monthEnd(input.today)) {
+    const left = Math.max(c.budget - c.spentSoFar - c.upcomingCents, 0);
+    body += ` Até lá, dá para gastar cerca de ${brl(left / Math.max(days, 1))} por dia sem passar do orçamento.`;
+  }
+  return { id: 'next-income', kind: 'tip', priority: days <= 5 ? 62 : 40, title: when, body };
+};
+
 /** Começando agora: ainda sem lançamentos no mês. */
 const gettingStarted: Rule = (input, c) => {
-  if (c.monthItems.some((t) => t.occurred_on <= input.today)) return null;
+  if (c.monthItems.some((t) => t.charged_on <= input.today)) return null;
   return { id: 'getting-started', kind: 'tip', priority: 85, title: 'Comece registrando por uma semana',
     body: 'Anote tudo, até o cafezinho: é só tocar no + amarelo. Com alguns dias de registro, as dicas passam a falar dos seus hábitos.' };
 };
@@ -264,6 +297,7 @@ const gettingStarted: Rule = (input, c) => {
 const RULES: Rule[] = [
   budgetOver, budgetPace, spendingOverIncome, categorySpike, purchaseGoal, emergencyFund,
   fixedCosts, noFixedCosts, futureInstallments, fiftyThirtyTwenty, onTrack, startInvesting, organizeHome, gettingStarted,
+  nextIncome,
 ];
 
 /** Roda todas as regras e devolve as dicas da mais importante para a menos importante. */

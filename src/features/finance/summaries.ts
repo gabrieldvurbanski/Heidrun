@@ -6,11 +6,11 @@
 import type { Category, Transaction } from '@/lib/database.types';
 import { formatMonthShort, monthEnd, monthStart } from '@/lib/dates';
 
-type Movement = Pick<Transaction, 'type' | 'amount_cents' | 'occurred_on' | 'category_id'>;
+type Movement = Pick<Transaction, 'type' | 'amount_cents' | 'charged_on' | 'category_id'>;
 
 /** Lançamentos entre duas datas (inclusive). Datas ISO comparam bem como texto. */
-export function inRange<T extends Pick<Transaction, 'occurred_on'>>(items: T[], from: string, to: string): T[] {
-  return items.filter((item) => item.occurred_on >= from && item.occurred_on <= to);
+export function inRange<T extends Pick<Transaction, 'charged_on'>>(items: T[], from: string, to: string): T[] {
+  return items.filter((item) => item.charged_on >= from && item.charged_on <= to);
 }
 
 /** Total de entradas e de saídas de uma lista. */
