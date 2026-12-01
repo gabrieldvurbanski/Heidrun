@@ -9,7 +9,8 @@ const key = process.env.EXPO_PUBLIC_SUPABASE_KEY;
 
 if (!url || !key) {
   throw new Error(
-    'Faltam as chaves do Supabase. Crie o arquivo ".env" na raiz do projeto a partir do ".env.example" e reinicie o "npx expo start".',
+    'Faltam as chaves do Supabase (EXPO_PUBLIC_SUPABASE_URL e EXPO_PUBLIC_SUPABASE_KEY). ' +
+      'No computador: crie o ".env" a partir do ".env.example". No APK: cadastre as duas com "eas env:set" e gere o APK de novo.',
   );
 }
 

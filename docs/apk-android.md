@@ -77,5 +77,16 @@ npx eas-cli@latest build -p android --profile preview
 
 ## Se der erro
 
-- `Faltam as chaves do Supabase`: o passo 4 não foi feito (ou foi feito em outro "environment").
-- Erro de build: copie o link do log que aparece no cmd e me mande (sem chaves no print).
+- **O app mostra "O Heidrun encontrou um erro ao abrir"**: é a rede de proteção do app (em vez de fechar sozinho,
+  ele mostra o erro). Tire um print e mande. A linha "Chaves do Supabase no app" diz se o endereço e a chave
+  vieram no build (sem mostrar os valores).
+- **`Faltam as chaves do Supabase`** (ou "endereço NÃO / chave NÃO"): o passo 4 não chegou no build. Confira o que
+  está cadastrado no ambiente `preview` (deve listar as duas) e gere o APK de novo:
+
+  ```bash
+  npx eas-cli@latest env:list --environment preview
+  ```
+
+- **O app ainda abre e fecha sem mostrar nada**: aí é um erro nativo (fora do código do app). Precisa do registro
+  do Android (`adb logcat`), com o celular ligado no computador por cabo.
+- **Erro de build**: copie o link do log que aparece no cmd e me mande (sem chaves no print).
