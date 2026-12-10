@@ -102,7 +102,7 @@ function confirmDelete(onConfirm: () => void, message = 'Este lançamento será 
 export default function TransactionFormScreen() {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
-  const params = useLocalSearchParams<{ id?: string; tipo?: string; repetir?: string }>();
+  const params = useLocalSearchParams<{ id?: string; tipo?: string; repetir?: string; valor?: string; categoria?: string }>();
   const editingId = params.id;
 
   const accounts = useAccounts();
@@ -119,9 +119,10 @@ export default function TransactionFormScreen() {
     resolver: zodResolver(schema),
     defaultValues: {
       type: params.tipo === 'entrada' ? 'income' : 'expense',
-      amountCents: 0,
+      // Vindo do "Gastei" (mais detalhes): já chega com o valor e a categoria escolhidos.
+      amountCents: Number(params.valor) || 0,
       description: '',
-      categoryId: '',
+      categoryId: params.categoria ?? '',
       accountId: '',
       dateChoice: 'today',
       customDate: '',

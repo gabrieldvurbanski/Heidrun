@@ -87,7 +87,17 @@ function RootNavigator() {
             contentStyle: { backgroundColor: "#0B0A08" },
           }}
         />
+        <Stack.Screen
+          name="gastei"
+          options={{
+            presentation: "modal",
+            contentStyle: { backgroundColor: "#0B0A08" },
+          }}
+        />
         <Stack.Screen name="transacoes" />
+        <Stack.Screen name="ajustes" />
+        <Stack.Screen name="investimentos" />
+        <Stack.Screen name="dicas" />
         <Stack.Screen name="importar" />
         <Stack.Screen name="relatorios" />
         <Stack.Screen name="orcamento" />

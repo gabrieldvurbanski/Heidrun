@@ -2,15 +2,14 @@ import { useEffect, useRef, type ComponentRef } from 'react';
 import type { View } from 'react-native';
 import { BlurTargetView } from 'expo-blur';
 import { TabList, TabSlot, TabTrigger, Tabs } from 'expo-router/ui';
-import { House, Lightbulb, PiggyBank, Settings } from 'lucide-react-native';
+import { House, ReceiptText } from 'lucide-react-native';
 
 import { FloatingTabBar, NewEntryButton, TabBarButton } from '@/components/tab-bar';
 import { useMaterializeRecurring } from '@/features/finance/api';
 
 /**
- * Abas principais: Início, Investimentos, "+", Dicas e Configurações.
- * Na barra os nomes são curtos ("Investir", "Ajustes"): os completos não cabem em 5 abas.
- * Extrato, Relatórios e o resto ficam nos atalhos da tela inicial.
+ * Modo simples: só três coisas na barra — Início, o "+" (Gastei) e Contas a pagar.
+ * O resto (Investir, Dicas, Relatórios...) fica em Configurações > Mais ferramentas.
  */
 export default function TabsLayout() {
   // Marca o conteúdo das telas como "alvo" do desfoque da barra (exigência do Android).
@@ -35,15 +34,9 @@ export default function TabsLayout() {
           <TabTrigger name="index" href="/" asChild>
             <TabBarButton icon={House} label="Início" />
           </TabTrigger>
-          <TabTrigger name="investimentos" href="/investimentos" asChild>
-            <TabBarButton icon={PiggyBank} label="Investir" fullLabel="Investimentos" />
-          </TabTrigger>
           <NewEntryButton />
-          <TabTrigger name="dicas" href="/dicas" asChild>
-            <TabBarButton icon={Lightbulb} label="Dicas" />
-          </TabTrigger>
-          <TabTrigger name="ajustes" href="/ajustes" asChild>
-            <TabBarButton icon={Settings} label="Ajustes" fullLabel="Configurações" />
+          <TabTrigger name="contas" href="/contas" asChild>
+            <TabBarButton icon={ReceiptText} label="Contas" fullLabel="Contas a pagar" />
           </TabTrigger>
         </FloatingTabBar>
       </TabList>

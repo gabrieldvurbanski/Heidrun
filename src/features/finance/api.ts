@@ -85,6 +85,26 @@ export function useTransactionsBetween(from: string, to: string) {
   });
 }
 
+/**
+ * Lançamentos pela DATA DA COMPRA (occurred_on), não pela data de cobrança.
+ * É o que o modo simples usa: no cartão, o gasto conta no dia em que ela comprou.
+ */
+export function useTransactionsByPurchase(from: string, to: string) {
+  return useQuery({
+    queryKey: [...queryKeys.transactions, 'purchase', from, to],
+    queryFn: async () =>
+      unwrap(
+        await supabase
+          .from('transactions')
+          .select('*')
+          .gte('occurred_on', from)
+          .lte('occurred_on', to)
+          .order('occurred_on', { ascending: false })
+          .order('created_at', { ascending: false }),
+      ),
+  });
+}
+
 export function useTransaction(id: string | undefined) {
   return useQuery({
     queryKey: queryKeys.transaction(id ?? ''),

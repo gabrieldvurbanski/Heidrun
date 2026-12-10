@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 import { router } from 'expo-router';
 
-import { Screen } from '@/components/screen';
+import { Screen, ScreenHeader } from '@/components/screen';
 import { AppText } from '@/components/ui/app-text';
 import { Glass } from '@/components/ui/glass';
 import { PrimaryButton } from '@/components/ui/primary-button';
@@ -13,8 +13,9 @@ import { GOALS } from '@/features/profile/goals';
 import { formatBRDate } from '@/lib/dates';
 import { formatBRL } from '@/lib/money';
 import { supabase } from '@/lib/supabase';
+import { ToolsGrid } from '@/features/simple/tools-grid';
 
-/** Configurações: perfil, atalhos de cadastro (orçamento, recebimentos, cartões, contas fixas) e conta. */
+/** Configurações: perfil, "Mais ferramentas" (tudo o que é avançado), Heidi e conta. */
 export default function SettingsScreen() {
   const { session } = useSession();
   const settings = useSettings();
@@ -22,8 +23,13 @@ export default function SettingsScreen() {
   const consentAt = settings.data?.ai_consent_at;
 
   return (
-    <Screen>
-      <AppText variant="title">Configurações</AppText>
+    <Screen stacked>
+      <ScreenHeader title="Configurações" />
+
+      <View className="gap-3">
+        <AppText variant="heading">Mais ferramentas</AppText>
+        <ToolsGrid />
+      </View>
 
       <View className="gap-3">
         <AppText variant="heading">Seu perfil</AppText>
@@ -48,34 +54,6 @@ export default function SettingsScreen() {
           variant="ghost"
           onPress={() => router.push({ pathname: '/perfil', params: { editar: '1' } })}
         />
-      </View>
-
-      <View className="gap-3">
-        <AppText variant="heading">Orçamento do mês</AppText>
-        <AppText tone="muted">
-          {settings.data?.monthly_budget_cents
-            ? `Você definiu ${formatBRL(settings.data.monthly_budget_cents)} por mês.`
-            : 'Ainda sem orçamento. Ele enche o reservatório da tela inicial.'}
-        </AppText>
-        <PrimaryButton label="Ver orçamento" variant="ghost" onPress={() => router.push('/orcamento')} />
-      </View>
-
-      <View className="gap-3">
-        <AppText variant="heading">Recebimentos</AppText>
-        <AppText tone="muted">Salário e outras entradas, com o dia em que caem (dia fixo ou dia útil).</AppText>
-        <PrimaryButton label="Ver recebimentos" variant="ghost" onPress={() => router.push('/recebimentos')} />
-      </View>
-
-      <View className="gap-3">
-        <AppText variant="heading">Cartões de crédito</AppText>
-        <AppText tone="muted">Até 7 cartões, com fechamento e vencimento. Compras contam no mês da fatura.</AppText>
-        <PrimaryButton label="Ver cartões" variant="ghost" onPress={() => router.push('/cartoes')} />
-      </View>
-
-      <View className="gap-3">
-        <AppText variant="heading">Contas fixas</AppText>
-        <AppText tone="muted">Aluguel, assinaturas, salário: o que o app lança sozinho todo mês.</AppText>
-        <PrimaryButton label="Ver contas fixas" variant="ghost" onPress={() => router.push('/contas-fixas')} />
       </View>
 
       <View className="gap-3">

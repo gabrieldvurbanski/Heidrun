@@ -4,7 +4,7 @@ import { PiggyBank } from 'lucide-react-native';
 
 import { EmptyState } from '@/components/empty-state';
 import { ErrorState, LoadingState } from '@/components/load-state';
-import { Screen } from '@/components/screen';
+import { Screen, ScreenHeader } from '@/components/screen';
 import { AppText } from '@/components/ui/app-text';
 import { Glass } from '@/components/ui/glass';
 import { PrimaryButton } from '@/components/ui/primary-button';
@@ -32,8 +32,8 @@ export default function InvestmentsScreen() {
   const openDetail = (investment: Investment) => router.push({ pathname: '/investimento', params: { id: investment.id } });
 
   return (
-    <Screen>
-      <AppText variant="title">Investimentos</AppText>
+    <Screen stacked>
+      <ScreenHeader title="Investimentos" />
 
       {investments.error || movements.error ? (
         <ErrorState

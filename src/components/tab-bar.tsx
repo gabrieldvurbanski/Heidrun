@@ -87,10 +87,10 @@ export function NewEntryButton() {
   const { colors } = useTheme();
 
   return (
-    <Link href="/novo-lancamento" asChild>
+    <Link href="/gastei" asChild>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Novo lançamento"
+        accessibilityLabel="Gastei: registrar um gasto"
         className="mx-1.5 h-14 w-14 items-center justify-center rounded-full bg-primary active:scale-95"
         style={{ boxShadow: glass.liquidPrimary }}>
         <Plus size={26} strokeWidth={2.5} color={colors.onPrimary} />

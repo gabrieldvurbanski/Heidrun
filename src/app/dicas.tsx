@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { ChevronRight } from 'lucide-react-native';
 
 import { ErrorState, LoadingState } from '@/components/load-state';
-import { Screen } from '@/components/screen';
+import { Screen, ScreenHeader } from '@/components/screen';
 import { AppText } from '@/components/ui/app-text';
 import { Glass } from '@/components/ui/glass';
 import { friendlyError, useSettings } from '@/features/finance/api';
@@ -21,9 +21,9 @@ export default function TipsScreen() {
   const name = settings.data?.display_name;
 
   return (
-    <Screen>
+    <Screen stacked>
       <View className="gap-2">
-        <AppText variant="title">{name ? `Dicas para você, ${name}` : 'Dicas para você'}</AppText>
+        <ScreenHeader title={name ? `Dicas para você, ${name}` : 'Dicas para você'} />
         <AppText tone="muted">
           Calculadas com tudo o que você registra: gastos, entradas, cartões, caixinhas e investimentos. Toque em
           &quot;Por quê?&quot; para ver a explicação e a fonte.
