@@ -6,7 +6,7 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "heidrun",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "light",
     "ios": {},
     "android": {
       "adaptiveIcon": {
@@ -23,15 +23,15 @@
       "lang": "pt-BR",
       "name": "Heidrun",
       "shortName": "Heidrun",
-      "themeColor": "#0B0A08",
-      "backgroundColor": "#0B0A08"
+      "themeColor": "#FBF8F1",
+      "backgroundColor": "#FBF8F1"
     },
     "plugins": [
       "expo-router",
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0B0A08",
+          "backgroundColor": "#FBF8F1",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 120
         }

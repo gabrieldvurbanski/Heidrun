@@ -13,6 +13,7 @@ import { AppText } from './ui/app-text';
 import { Glass } from './ui/glass';
 import { PrimaryButton } from './ui/primary-button';
 
+import { palette } from '@/theme/palette';
 /** Um "osso" do esqueleto: um bloco claro no lugar do texto que ainda vai chegar. */
 function Bone({ width, height = 12 }: { width: number | `${number}%`; height?: number }) {
   return (
@@ -21,7 +22,7 @@ function Bone({ width, height = 12 }: { width: number | `${number}%`; height?: n
         width,
         height,
         borderRadius: height / 2,
-        backgroundColor: 'rgba(255,255,255,0.09)',
+        backgroundColor: palette.surfaceMuted,
       }}
     />
   );

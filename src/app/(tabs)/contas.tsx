@@ -11,6 +11,7 @@ import { useBills } from '@/features/simple/use-bills';
 import { friendlyError } from '@/features/finance/api';
 import { formatBRL } from '@/lib/money';
 
+import { palette } from '@/theme/palette';
 /** Contas a pagar: faturas dos cartões e contas fixas dos próximos 40 dias, por data de vencimento. */
 export default function BillsScreen() {
   const { bills, error, retry } = useBills(40);
@@ -30,7 +31,7 @@ export default function BillsScreen() {
       ) : bills.length ? (
         <>
           <Glass tint="amber" radius={20} className="gap-0.5 px-5 py-4">
-            <AppText variant="caption" style={{ color: '#E6DABD' }}>
+            <AppText variant="caption" style={{ color: palette.onAmberMuted }}>
               Total a pagar nos próximos dias
             </AppText>
             <AppText variant="amount">{formatBRL(total)}</AppText>

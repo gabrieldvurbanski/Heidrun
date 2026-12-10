@@ -16,6 +16,7 @@ import type { RecurringRule } from '@/lib/database.types';
 import { formatShortDate, todayISO } from '@/lib/dates';
 import { formatBRL } from '@/lib/money';
 
+import { palette, tint } from '@/theme/palette';
 function confirmStop(description: string, onConfirm: () => void) {
   const message = `"${description}" deixa de ser lançada a partir de hoje. O que já foi lançado continua no extrato.`;
   if (Platform.OS === 'web') {
@@ -72,7 +73,7 @@ export default function FixedBillsScreen() {
         ) : (
           <>
             <Glass tint="amber" className="gap-0.5 p-4">
-              <AppText variant="caption" style={{ color: '#E6DABD' }}>
+              <AppText variant="caption" style={{ color: palette.onAmberMuted }}>
                 Gastos fixos por mês
               </AppText>
               <AppText variant="amount">{formatBRL(monthlyExpenses)}</AppText>
@@ -82,7 +83,7 @@ export default function FixedBillsScreen() {
                 <View
                   key={rule.id}
                   className="gap-3 px-4 py-3"
-                  style={index < active.length - 1 ? { borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.07)' } : undefined}>
+                  style={index < active.length - 1 ? { borderBottomWidth: 1, borderBottomColor: tint.hairline } : undefined}>
                   <View className="flex-row items-center gap-3">
                     <View className="flex-1">
                       <AppText variant="bodyStrong" numberOfLines={1}>

@@ -4,6 +4,7 @@ import { useTheme } from '@/theme/theme-provider';
 import { AppText } from './app-text';
 import { Glass } from './glass';
 
+import { palette } from '@/theme/palette';
 type TextFieldProps = TextInputProps & {
   label: string;
   /** Mensagem de erro: aparece embaixo e deixa a borda vermelha. */
@@ -21,7 +22,7 @@ export function TextField({ label, error, style, ...props }: TextFieldProps) {
       </AppText>
       <Glass radius={16} style={error ? { borderColor: colors.expense } : undefined}>
         <TextInput
-          placeholderTextColor="#7D776B"
+          placeholderTextColor={palette.placeholder}
           selectionColor={colors.primary}
           className="min-h-[52px] px-4 font-sans text-[16px] text-ink"
           style={[{ outlineStyle: 'none' } as object, style]}

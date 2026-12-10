@@ -4,7 +4,7 @@ import { CreditCard, ReceiptText } from 'lucide-react-native';
 import { AppText } from '@/components/ui/app-text';
 import { formatShortDate } from '@/lib/dates';
 import { formatBRL } from '@/lib/money';
-import { palette } from '@/theme/palette';
+import { palette, tint } from '@/theme/palette';
 import { useTheme } from '@/theme/theme-provider';
 import { dueLabel, type Bill } from './bills';
 
@@ -17,17 +17,17 @@ function BillRow({ bill, isLast }: { bill: Bill; isLast: boolean }) {
   return (
     <View
       className="flex-row items-center gap-3 px-4 py-3.5"
-      style={isLast ? undefined : { borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.06)' }}
+      style={isLast ? undefined : { borderBottomWidth: 1, borderBottomColor: tint.hairline }}
       accessible
       accessibilityLabel={`${bill.name}, ${formatBRL(bill.amountCents)}, ${dueLabel(bill.daysLeft)}${bill.open ? ', fatura ainda aberta' : ''}`}>
       <View className="h-10 w-10 items-center justify-center rounded-full" style={{ backgroundColor: 'rgba(245,195,59,0.12)' }}>
-        <Icon size={20} color={colors.primary} />
+        <Icon size={20} color={colors.primaryStrong} />
       </View>
       <View className="flex-1 gap-0.5">
         <AppText variant="bodyStrong" numberOfLines={1}>
           {bill.name}
         </AppText>
-        <AppText variant="caption" style={{ color: urgent ? palette.primary : palette.inkMuted }} className={urgent ? 'font-sans-semibold' : ''}>
+        <AppText variant="caption" style={{ color: urgent ? palette.primaryStrong : palette.inkMuted }} className={urgent ? 'font-sans-semibold' : ''}>
           {formatShortDate(bill.due)} · {dueLabel(bill.daysLeft)}
           {bill.open ? ' · ainda aberta' : ''}
         </AppText>

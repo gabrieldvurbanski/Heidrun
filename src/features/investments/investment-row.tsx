@@ -51,7 +51,7 @@ export function InvestmentRow({ investment, balanceCents, onPress }: InvestmentR
       <Glass className="gap-3 p-4">
         <View className="flex-row items-center gap-3">
           <Glass tint="amber" radius={999} style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon size={20} color={colors.primary} strokeWidth={1.75} />
+            <Icon size={20} color={colors.primaryStrong} strokeWidth={1.75} />
           </Glass>
           <View className="flex-1 gap-0.5">
             <AppText variant="bodyStrong" numberOfLines={1}>

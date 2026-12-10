@@ -25,7 +25,7 @@ import { pickStatementFile } from '@/features/import/pick-file';
 import { buildImportRows, toInsert, type Destination, type ImportRow } from '@/features/import/prepare';
 import { addDays, formatBRDate, todayISO } from '@/lib/dates';
 import { formatBRL } from '@/lib/money';
-import { glass } from '@/theme/palette';
+import { glass, palette, tint } from '@/theme/palette';
 import { useTheme } from '@/theme/theme-provider';
 
 type Override = { include?: boolean; categoryId?: string | null };
@@ -202,7 +202,7 @@ export default function ImportScreen() {
                     <AppText variant="bodyStrong">
                       {chosen.length} para importar{skipped ? ` · ${skipped} de fora` : ''}
                     </AppText>
-                    <AppText variant="caption" style={{ color: '#E6DABD' }}>
+                    <AppText variant="caption" style={{ color: palette.onAmberMuted }}>
                       Gastos {formatBRL(spent)} · Entradas {formatBRL(received)}. Toque numa linha para marcar ou desmarcar, e na
                       categoria para trocar.
                     </AppText>
@@ -212,7 +212,7 @@ export default function ImportScreen() {
                     onPress={() => setInvert((v) => !v)}
                     accessibilityRole="button"
                     className="min-h-[36px] flex-row items-center gap-1.5 self-start active:opacity-70">
-                    <ArrowLeftRight size={15} color={colors.primary} />
+                    <ArrowLeftRight size={15} color={colors.primaryStrong} />
                     <AppText variant="label" tone="primary" className="font-sans-semibold">
                       {invert ? 'Desfazer inversão de sinais' : 'Gastos e entradas vieram trocados? Inverter'}
                     </AppText>
@@ -225,7 +225,7 @@ export default function ImportScreen() {
                         className="gap-2 px-4 py-3"
                         style={
                           index < rows.length - 1
-                            ? { borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.06)' }
+                            ? { borderBottomWidth: 1, borderBottomColor: tint.hairline }
                             : undefined
                         }>
                         <Pressable
@@ -236,7 +236,7 @@ export default function ImportScreen() {
                           className="flex-row items-start gap-3 active:opacity-70"
                           style={{ opacity: row.include ? 1 : 0.55 }}>
                           {row.include ? (
-                            <CheckSquare size={20} color={colors.primary} style={{ marginTop: 1 }} />
+                            <CheckSquare size={20} color={colors.primaryStrong} style={{ marginTop: 1 }} />
                           ) : (
                             <Square size={20} color={colors.inkMuted} style={{ marginTop: 1 }} />
                           )}

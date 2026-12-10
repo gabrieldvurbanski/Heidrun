@@ -20,8 +20,7 @@ const ThemeContext = createContext<Theme>(theme);
  * Envolve o app: aplica as cores (classes como `text-ink`, `bg-primary`)
  * e desenha o fundo com os brilhos âmbar, compartilhado por todas as telas.
  *
- * O app é escuro por design (o vidro e o brilho dependem disso).
- * Um tema claro pode voltar no futuro adicionando outra paleta aqui.
+ * O app é claro (branco quente + amarelo mel). As cores ficam todas em palette.ts.
  */
 export function ThemeProvider({ children }: { children: ReactNode }) {
   return (

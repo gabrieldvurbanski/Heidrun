@@ -1,6 +1,6 @@
 import { ActivityIndicator, Pressable } from 'react-native';
 
-import { glass } from '@/theme/palette';
+import { glass, palette } from '@/theme/palette';
 import { cn } from '@/lib/cn';
 import { AppText } from './app-text';
 
@@ -30,7 +30,7 @@ export function PrimaryButton({ label, onPress, loading, disabled, variant = 'pr
         isDisabled && 'opacity-50',
       )}
       style={isPrimary ? { boxShadow: glass.liquidPrimary } : undefined}>
-      {loading && <ActivityIndicator color={isPrimary ? '#1C1A15' : '#F5C33B'} />}
+      {loading && <ActivityIndicator color={isPrimary ? '#1C1A15' : palette.primaryStrong} />}
       <AppText
         variant="bodyStrong"
         tone={isPrimary ? 'onPrimary' : variant === 'danger' ? 'expense' : 'primary'}>

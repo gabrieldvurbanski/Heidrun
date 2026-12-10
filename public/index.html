@@ -14,14 +14,14 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Heidrun" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 
     <!-- Base recomendada pelo react-native-web + fundo escuro desde o primeiro instante -->
     <style id="expo-reset">
       html,
       body {
         height: 100%;
-        background-color: #0b0a08;
+        background-color: #fbf8f1;
       }
       body {
         overflow: hidden;
@@ -43,20 +43,20 @@
         align-items: center;
         justify-content: center;
         gap: 18px;
-        background: radial-gradient(60% 45% at 50% 42%, rgba(245, 195, 59, 0.16), rgba(11, 10, 8, 0) 70%), #0b0a08;
+        background: radial-gradient(60% 45% at 50% 42%, rgba(245, 195, 59, 0.28), rgba(251, 248, 241, 0) 70%), #fbf8f1;
         transition: opacity 0.4s ease;
       }
       #splash img {
         width: 112px;
         height: 112px;
         border-radius: 26px;
-        box-shadow: 0 14px 40px rgba(245, 195, 59, 0.25), 0 2px 0 rgba(255, 255, 255, 0.12) inset;
+        box-shadow: 0 14px 40px rgba(200, 140, 20, 0.28);
         animation: splash-breathe 1.8s ease-in-out infinite;
       }
       #splash span {
         font: 700 22px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
         letter-spacing: 0.04em;
-        color: #f5c33b;
+        color: #8a6100;
       }
       @keyframes splash-breathe {
         0%, 100% { transform: scale(1); }

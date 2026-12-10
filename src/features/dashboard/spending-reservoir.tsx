@@ -18,8 +18,9 @@ import { PrimaryButton } from '@/components/ui/primary-button';
 import { daysLeftInMonth, formatMonthName, monthStart } from '@/lib/dates';
 import { formatBRL, splitBRL } from '@/lib/money';
 
+import { palette } from '@/theme/palette';
 /** Texto secundário DENTRO do reservatório: creme (do tom do líquido), não cinza. */
-const CREAM = '#E6DABD';
+const CREAM = palette.onAmberMuted;
 const WAVE_AMPLITUDE = 5;
 
 /**

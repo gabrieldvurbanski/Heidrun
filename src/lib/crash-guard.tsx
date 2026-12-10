@@ -53,16 +53,16 @@ function CrashScreen({ error, onRetry }: { error: Crash; onRetry: () => void }) 
   const hasUrl = Boolean(process.env.EXPO_PUBLIC_SUPABASE_URL);
   const hasKey = Boolean(process.env.EXPO_PUBLIC_SUPABASE_KEY);
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: '#0B0A08' }} contentContainerStyle={{ padding: 24, paddingTop: 72, gap: 16 }}>
-      <Text style={{ color: '#F5C33B', fontSize: 22, fontWeight: '700' }}>O Heidrun encontrou um erro ao abrir</Text>
-      <Text style={{ color: '#F7F3EA', fontSize: 16 }}>Tire um print desta tela e mande para quem instalou o app.</Text>
-      <View style={{ backgroundColor: '#1A1814', borderRadius: 12, padding: 14, gap: 8 }}>
-        <Text style={{ color: '#F07D6E', fontSize: 15, fontWeight: '600' }}>{error.message}</Text>
-        <Text style={{ color: '#A39D90', fontSize: 12 }}>
+    <ScrollView style={{ flex: 1, backgroundColor: '#FBF8F1' }} contentContainerStyle={{ padding: 24, paddingTop: 72, gap: 16 }}>
+      <Text style={{ color: '#8A6100', fontSize: 22, fontWeight: '700' }}>O Heidrun encontrou um erro ao abrir</Text>
+      <Text style={{ color: '#1C1A15', fontSize: 16 }}>Tire um print desta tela e mande para quem instalou o app.</Text>
+      <View style={{ backgroundColor: '#FFFFFF', borderRadius: 12, padding: 14, gap: 8 }}>
+        <Text style={{ color: '#B83A2A', fontSize: 15, fontWeight: '600' }}>{error.message}</Text>
+        <Text style={{ color: '#625C4E', fontSize: 12 }}>
           Chaves do Supabase no app: endereço {hasUrl ? 'sim' : 'NÃO'} · chave {hasKey ? 'sim' : 'NÃO'} · {Platform.OS}{' '}
           {String(Platform.Version)}
         </Text>
-        {error.stack ? <Text style={{ color: '#A39D90', fontSize: 11 }}>{error.stack}</Text> : null}
+        {error.stack ? <Text style={{ color: '#625C4E', fontSize: 11 }}>{error.stack}</Text> : null}
       </View>
       <Pressable
         onPress={onRetry}

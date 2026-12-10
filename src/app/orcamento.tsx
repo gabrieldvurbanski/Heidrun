@@ -15,6 +15,7 @@ import { suggestedBudgetCents } from '@/features/profile/goals';
 import { centsFromDigits, formatBRL } from '@/lib/money';
 import { useTheme } from '@/theme/theme-provider';
 
+import { palette } from '@/theme/palette';
 /** Orçamento: o máximo que a pessoa quer gastar por mês e os limites por categoria. */
 export default function BudgetScreen() {
   const insets = useSafeAreaInsets();
@@ -62,7 +63,7 @@ export default function BudgetScreen() {
               O máximo que você quer gastar por mês. É ele que enche o reservatório da tela inicial. Deixe zerado para não usar.
             </AppText>
             <Glass tint="amber" radius={24} className="gap-1 px-5 py-4">
-              <AppText variant="label" style={{ color: '#E6DABD' }}>
+              <AppText variant="label" style={{ color: palette.onAmberMuted }}>
                 Limite mensal
               </AppText>
               <TextInput

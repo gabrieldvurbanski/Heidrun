@@ -3,7 +3,7 @@ import { Check, House, LifeBuoy, PiggyBank, ScanEye, ShieldCheck, ShoppingBag, S
 
 import { AppText } from '@/components/ui/app-text';
 import type { GoalId } from '@/lib/database.types';
-import { glass } from '@/theme/palette';
+import { glass, palette } from '@/theme/palette';
 import { useTheme } from '@/theme/theme-provider';
 
 const ICONS: Record<GoalId, LucideIcon> = {
@@ -35,13 +35,13 @@ export function GoalOption({ id, label, selected, onToggle }: GoalOptionProps) {
           ? { backgroundColor: 'rgba(245, 195, 59, 0.12)', borderColor: 'rgba(245, 195, 59, 0.55)', boxShadow: glass.innerShadowAmber }
           : { backgroundColor: glass.fill, borderColor: glass.border, boxShadow: glass.innerShadow }
       }>
-      <Icon size={22} color={selected ? colors.primary : colors.inkMuted} strokeWidth={1.75} />
+      <Icon size={22} color={selected ? colors.primaryStrong : colors.inkMuted} strokeWidth={1.75} />
       <AppText variant="bodyStrong" className="flex-1">
         {label}
       </AppText>
       <View
         className="h-6 w-6 items-center justify-center rounded-full border"
-        style={selected ? { backgroundColor: colors.primary, borderColor: colors.primary } : { borderColor: 'rgba(255,255,255,0.25)' }}>
+        style={selected ? { backgroundColor: colors.primary, borderColor: colors.primary } : { borderColor: palette.border }}>
         {selected && <Check size={14} color={colors.onPrimary} strokeWidth={3} />}
       </View>
     </Pressable>

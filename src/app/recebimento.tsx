@@ -20,6 +20,7 @@ import { formatShortDate, monthStart, todayISO } from '@/lib/dates';
 import { centsFromDigits, formatBRL } from '@/lib/money';
 import { useTheme } from '@/theme/theme-provider';
 
+import { palette } from '@/theme/palette';
 const schema = z
   .object({
     description: z.string().trim().min(1, 'Dê um nome, como "Salário" ou "Adiantamento".').max(80),
@@ -108,7 +109,7 @@ export default function IncomeFormScreen() {
             render={({ field }) => (
               <View className="gap-1.5">
                 <Glass tint="amber" radius={24} className="gap-1 px-5 py-4">
-                  <AppText variant="label" style={{ color: '#E6DABD' }}>
+                  <AppText variant="label" style={{ color: palette.onAmberMuted }}>
                     Valor
                   </AppText>
                   <TextInput

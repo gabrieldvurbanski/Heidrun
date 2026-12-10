@@ -31,6 +31,7 @@ import { formatBRDate, todayISO } from '@/lib/dates';
 import { formatBRL, formatPercent } from '@/lib/money';
 import { useTheme } from '@/theme/theme-provider';
 
+import { palette } from '@/theme/palette';
 /**
  * Relatórios: "onde eu mais gasto?" e "estou guardando ou não?", com filtro por período e por
  * conta/cartão, e exportação em CSV (abre no Excel e no Google Planilhas).
@@ -127,12 +128,12 @@ export default function RelatoriosScreen() {
 
       {/* Resumo do período */}
       <Glass tint="amber" className="gap-3 p-5">
-        <AppText variant="caption" style={{ color: '#E6DABD' }}>
+        <AppText variant="caption" style={{ color: palette.onAmberMuted }}>
           {periodLabel}
         </AppText>
         <View className="flex-row gap-4">
           <View className="flex-1">
-            <AppText variant="caption" style={{ color: '#E6DABD' }}>
+            <AppText variant="caption" style={{ color: palette.onAmberMuted }}>
               Entradas
             </AppText>
             <AppText variant="bodyStrong" tone="income">
@@ -140,7 +141,7 @@ export default function RelatoriosScreen() {
             </AppText>
           </View>
           <View className="flex-1">
-            <AppText variant="caption" style={{ color: '#E6DABD' }}>
+            <AppText variant="caption" style={{ color: palette.onAmberMuted }}>
               Saídas
             </AppText>
             <AppText variant="bodyStrong" tone="expense">
@@ -149,12 +150,12 @@ export default function RelatoriosScreen() {
           </View>
         </View>
         <View>
-          <AppText variant="caption" style={{ color: '#E6DABD' }}>
+          <AppText variant="caption" style={{ color: palette.onAmberMuted }}>
             {balance >= 0 ? 'Sobrou' : 'Faltou'}
           </AppText>
           <AppText variant="amount">{formatBRL(Math.abs(balance))}</AppText>
           {incomeCents > 0 && balance > 0 && (
-            <AppText variant="caption" style={{ color: '#E6DABD' }}>
+            <AppText variant="caption" style={{ color: palette.onAmberMuted }}>
               {formatPercent(balance / incomeCents)} do que entrou
             </AppText>
           )}

@@ -7,6 +7,7 @@ import type { Transaction } from '@/lib/database.types';
 import { formatBRL } from '@/lib/money';
 import { useTheme } from '@/theme/theme-provider';
 
+import { tint } from '@/theme/palette';
 type TransactionRowProps = {
   transaction: Transaction;
   categoryName: string;
@@ -29,12 +30,12 @@ export function TransactionRow({ transaction, categoryName, meta, isLast }: Tran
       accessibilityRole="button"
       accessibilityLabel={`${title}, ${categoryName}, ${isIncome ? 'entrada' : 'gasto'} de ${formatBRL(transaction.amount_cents)}. Toque para editar.`}
       className="min-h-[64px] flex-row items-center gap-3 px-4 active:bg-white/5">
-      <View className="h-10 w-10 items-center justify-center rounded-full" style={{ backgroundColor: 'rgba(255,255,255,0.06)' }}>
+      <View className="h-10 w-10 items-center justify-center rounded-full" style={{ backgroundColor: tint.subtle }}>
         <Icon size={18} color={isIncome ? colors.income : colors.expense} strokeWidth={2} />
       </View>
       <View
         className="flex-1 flex-row items-center gap-3 self-stretch"
-        style={isLast ? undefined : { borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.07)' }}>
+        style={isLast ? undefined : { borderBottomWidth: 1, borderBottomColor: tint.hairline }}>
         <View className="flex-1">
           <AppText variant="bodyStrong" numberOfLines={1}>
             {title}

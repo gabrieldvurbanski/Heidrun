@@ -10,6 +10,7 @@ import { useTheme } from '@/theme/theme-provider';
 import { AI_DAILY_LIMIT } from './api';
 import type { AiSummary } from './summary';
 
+import { palette } from '@/theme/palette';
 const SENT = [
   'Renda, orçamento e gastos por categoria (com a média dos últimos meses)',
   'Faturas e parcelas dos cartões',
@@ -47,7 +48,7 @@ export function ConsentCard({ summary, loading, onAccept, updated = false }: Con
         <AppText variant="heading" className="text-center">
           Oi! Eu sou a Heidi
         </AppText>
-        <AppText style={{ color: '#E6DABD' }} className="text-center">
+        <AppText style={{ color: palette.onAmberMuted }} className="text-center">
           Sou uma inteligência artificial (Claude, da Anthropic) e respondo com base nos seus números. Antes de começar: a
           cada pergunta, o app me envia um resumo deles, e só isso.
         </AppText>
@@ -112,7 +113,7 @@ export function ConsentCard({ summary, loading, onAccept, updated = false }: Con
         <AppText variant="label" tone="primary" className="font-sans-semibold">
           {showJson ? 'Esconder o resumo' : 'Ver exatamente o que é enviado'}
         </AppText>
-        {showJson ? <ChevronUp size={16} color={colors.primary} /> : <ChevronDown size={16} color={colors.primary} />}
+        {showJson ? <ChevronUp size={16} color={colors.primaryStrong} /> : <ChevronDown size={16} color={colors.primaryStrong} />}
       </Pressable>
       {showJson && (
         <Glass radius={16} className="p-3">

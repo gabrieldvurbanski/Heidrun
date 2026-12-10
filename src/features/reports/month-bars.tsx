@@ -7,6 +7,7 @@ import { cn } from '@/lib/cn';
 import { formatBRL } from '@/lib/money';
 import type { MonthFlow } from './report';
 
+import { palette, tint } from '@/theme/palette';
 const CHART_HEIGHT = 128;
 /**
  * Cores das barras: azul e laranja da paleta de gráficos do app.
@@ -98,7 +99,7 @@ export function MonthBars({ data }: { data: MonthFlow[] }) {
                 accessibilityLabel={`${month.fullLabel}: entradas ${formatBRL(month.incomeCents)}, saídas ${formatBRL(month.expenseCents)}`}
                 accessibilityState={{ selected: isSelected }}
                 className="flex-1 items-center justify-end gap-1.5 rounded-lg px-0.5"
-                style={{ height: CHART_HEIGHT + 24, backgroundColor: isSelected ? 'rgba(255,255,255,0.06)' : 'transparent' }}>
+                style={{ height: CHART_HEIGHT + 24, backgroundColor: isSelected ? tint.subtle : 'transparent' }}>
                 {/* 2px de respiro entre as duas barras do mês */}
                 <View className="w-full flex-row items-end gap-[2px]" style={{ height: CHART_HEIGHT }}>
                   {bar(month.incomeCents, INCOME_BAR)}
@@ -112,7 +113,7 @@ export function MonthBars({ data }: { data: MonthFlow[] }) {
           })}
         </View>
         {/* Linha de base discreta */}
-        <View pointerEvents="none" className="absolute inset-x-0" style={{ top: CHART_HEIGHT, height: 1, backgroundColor: 'rgba(255,255,255,0.12)' }} />
+        <View pointerEvents="none" className="absolute inset-x-0" style={{ top: CHART_HEIGHT, height: 1, backgroundColor: palette.surfaceMuted }} />
       </View>
     </Glass>
   );

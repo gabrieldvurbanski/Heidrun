@@ -11,6 +11,7 @@ import { cn } from '@/lib/cn';
 import { formatBRL, formatPercent } from '@/lib/money';
 import { useTheme } from '@/theme/theme-provider';
 
+import { palette, tint } from '@/theme/palette';
 const SIZE = 184;
 const STROKE = 20;
 const RADIUS = (SIZE - STROKE) / 2;
@@ -100,7 +101,7 @@ export function CategoryRing({ slices, totalLabel, emptyText }: CategoryRingProp
         <>
           <View className="items-center justify-center">
             <Svg width={SIZE} height={SIZE}>
-              <Circle cx={SIZE / 2} cy={SIZE / 2} r={RADIUS} stroke="rgba(255,255,255,0.06)" strokeWidth={STROKE} fill="none" />
+              <Circle cx={SIZE / 2} cy={SIZE / 2} r={RADIUS} stroke={palette.surfaceMuted} strokeWidth={STROKE} fill="none" />
               {/* Gira -90° para a primeira fatia começar no topo */}
               <G transform={`rotate(-90 ${SIZE / 2} ${SIZE / 2})`}>
                 {arcs.map((arc) => (
@@ -148,7 +149,7 @@ export function CategoryRing({ slices, totalLabel, emptyText }: CategoryRingProp
                   accessibilityRole="button"
                   accessibilityLabel={`${arc.name}: ${formatBRL(arc.amountCents)}, ${formatPercent(arc.ratio)} do total`}
                   accessibilityState={{ selected: isSelected }}
-                  style={isSelected ? { backgroundColor: 'rgba(255,255,255,0.07)' } : undefined}
+                  style={isSelected ? { backgroundColor: tint.subtle } : undefined}
                   className={cn(
                     'min-h-[44px] flex-row items-center gap-3 rounded-xl px-2',
                     selectedKey !== null && !isSelected && 'opacity-50',

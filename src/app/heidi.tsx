@@ -34,7 +34,7 @@ import { useInvestmentMovements, useInvestments } from '@/features/investments/a
 import { balancesById } from '@/features/investments/summary';
 import { useInsights } from '@/features/insights/use-insights';
 import { formatMonthName, todayISO } from '@/lib/dates';
-import { glass } from '@/theme/palette';
+import { glass, palette } from '@/theme/palette';
 import { useTheme } from '@/theme/theme-provider';
 
 const SUGGESTIONS = [
@@ -44,7 +44,7 @@ const SUGGESTIONS = [
   'Vale mais quitar o cartão ou guardar dinheiro?',
   'Gastei R$ 30 no almoço hoje',
 ];
-const CREAM = '#E6DABD';
+const CREAM = palette.onAmberMuted;
 
 type StoredAnalysis = { text: string; createdAt: string };
 
@@ -332,7 +332,7 @@ export default function HeidiScreen() {
                   <View className="flex-row items-center gap-2 self-start" accessibilityLiveRegion="polite">
                     <HeidiAvatar size={28} thinking />
                     <AppText tone="muted">A Heidi está pensando…</AppText>
-                    <ActivityIndicator color={colors.primary} size="small" />
+                    <ActivityIndicator color={colors.primaryStrong} size="small" />
                   </View>
                 )}
                 {chatError && (
@@ -359,7 +359,7 @@ export default function HeidiScreen() {
                 value={draft}
                 onChangeText={setDraft}
                 placeholder={left === 0 ? 'Limite de hoje atingido' : 'Pergunte à Heidi sobre o seu dinheiro…'}
-                placeholderTextColor="#7D776B"
+                placeholderTextColor={palette.placeholder}
                 selectionColor={colors.primary}
                 multiline
                 maxLength={1500}

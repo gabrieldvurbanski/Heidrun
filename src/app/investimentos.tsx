@@ -16,7 +16,8 @@ import type { Investment } from '@/lib/database.types';
 import { formatMonthName, todayISO } from '@/lib/dates';
 import { formatBRL, splitBRL } from '@/lib/money';
 
-const CREAM = '#E6DABD'; // texto secundário sobre âmbar (cinza fica ilegível ali)
+import { palette } from '@/theme/palette';
+const CREAM = palette.onAmberMuted; // texto secundário sobre âmbar (cinza fica ilegível ali)
 
 /** Investimentos: caixinhas (dinheiro guardado por objetivo) e aplicações. Nada daqui conta no orçamento. */
 export default function InvestmentsScreen() {

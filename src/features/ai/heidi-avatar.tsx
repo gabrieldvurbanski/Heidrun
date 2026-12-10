@@ -57,7 +57,7 @@ export function HeidiAvatar({ size = 36, thinking = false, hopKey }: { size?: nu
           overflow: 'hidden',
           borderWidth: 1,
           borderColor: 'rgba(255, 214, 120, 0.35)',
-          boxShadow: '0 4px 12px rgba(0, 0, 0, 0.35)',
+          boxShadow: '0 4px 12px rgba(110, 80, 20, 0.22)',
         },
         style,
       ]}>

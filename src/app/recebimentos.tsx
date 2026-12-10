@@ -15,6 +15,7 @@ import { describeSchedule } from '@/features/finance/cards';
 import { todayISO } from '@/lib/dates';
 import { formatBRL } from '@/lib/money';
 
+import { palette, tint } from '@/theme/palette';
 function confirmStop(description: string, onConfirm: () => void) {
   const message = `"${description}" deixa de ser lançado a partir de hoje. O que já entrou continua no extrato.`;
   if (Platform.OS === 'web') {
@@ -56,11 +57,11 @@ export default function IncomesScreen() {
         ) : (
           <>
             <Glass tint="amber" className="gap-0.5 p-4">
-              <AppText variant="caption" style={{ color: '#E6DABD' }}>
+              <AppText variant="caption" style={{ color: palette.onAmberMuted }}>
                 Total por mês
               </AppText>
               <AppText variant="amount">{formatBRL(total)}</AppText>
-              <AppText variant="caption" style={{ color: '#E6DABD' }}>
+              <AppText variant="caption" style={{ color: palette.onAmberMuted }}>
                 As dicas usam este total como a sua renda.
               </AppText>
             </Glass>
@@ -69,7 +70,7 @@ export default function IncomesScreen() {
                 <View
                   key={rule.id}
                   className="gap-2 px-4 py-3"
-                  style={index < incomes.length - 1 ? { borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.07)' } : undefined}>
+                  style={index < incomes.length - 1 ? { borderBottomWidth: 1, borderBottomColor: tint.hairline } : undefined}>
                   <View className="flex-row items-center gap-3">
                     <View className="flex-1">
                       <AppText variant="bodyStrong" numberOfLines={1}>

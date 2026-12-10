@@ -44,7 +44,7 @@ export function ToolsGrid() {
             accessibilityLabel={tool.label}
             className="min-h-[88px] items-center justify-center gap-2 rounded-2xl px-2 py-3 active:scale-95"
             style={{ backgroundColor: glass.fill, borderWidth: 1, borderColor: glass.border }}>
-            <tool.icon size={24} color={colors.primary} strokeWidth={2} />
+            <tool.icon size={24} color={colors.primaryStrong} strokeWidth={2} />
             <AppText variant="caption" className="text-center font-sans-semibold" numberOfLines={2}>
               {tool.label}
             </AppText>

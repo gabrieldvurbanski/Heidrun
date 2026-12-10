@@ -21,6 +21,7 @@ import { formatBRDate, maskBRDate, parseBRDate, todayISO } from '@/lib/dates';
 import { centsFromDigits, formatBRL, formatPercent } from '@/lib/money';
 import { useTheme } from '@/theme/theme-provider';
 
+import { palette } from '@/theme/palette';
 const schema = z
   .object({
     name: z.string().trim().min(1, 'Conta pra gente como quer ser chamado(a).').max(40, 'Use no máximo 40 caracteres.'),
@@ -154,7 +155,7 @@ export default function ProfileScreen() {
                 <View
                   key={index}
                   className="h-1.5 flex-1 rounded-full"
-                  style={{ backgroundColor: index <= step ? colors.primary : 'rgba(255,255,255,0.12)' }}
+                  style={{ backgroundColor: index <= step ? colors.primary : palette.surfaceMuted }}
                 />
               ))}
             </View>
@@ -362,7 +363,7 @@ function MoneyField({ label, cents, onChange, error, compact }: MoneyFieldProps)
   return (
     <View className="gap-1.5">
       <Glass tint="amber" radius={compact ? 16 : 24} className={compact ? 'gap-0.5 px-4 py-2' : 'gap-1 px-5 py-4'}>
-        <AppText variant="label" style={{ color: '#E6DABD' }}>
+        <AppText variant="label" style={{ color: palette.onAmberMuted }}>
           {label}
         </AppText>
         <TextInput

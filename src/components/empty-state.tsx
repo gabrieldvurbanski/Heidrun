@@ -14,7 +14,7 @@ export function EmptyState({ icon: Icon, title, description }: EmptyStateProps) 
   return (
     <Glass className="items-center gap-3 px-6 py-10">
       <Glass tint="amber" radius={999} style={{ width: 64, height: 64, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon size={26} color={colors.primary} strokeWidth={1.75} />
+        <Icon size={26} color={colors.primaryStrong} strokeWidth={1.75} />
       </Glass>
       <AppText variant="heading" className="text-center">
         {title}

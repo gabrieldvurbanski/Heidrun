@@ -6,8 +6,9 @@ import { Glass } from '@/components/ui/glass';
 import { useTheme } from '@/theme/theme-provider';
 import { STAGE_TITLES, type Stage, type StageStep } from './stage';
 
+import { palette } from '@/theme/palette';
 const STEPS: StageStep[] = [1, 2, 3, 4, 5];
-const CREAM = '#E6DABD'; // texto secundário sobre âmbar
+const CREAM = palette.onAmberMuted; // texto secundário sobre âmbar
 
 /** "Sua etapa agora": a trilha das 5 etapas, com a atual em destaque. */
 export function StageCard({ stage }: { stage: Stage }) {
@@ -33,7 +34,7 @@ export function StageCard({ stage }: { stage: Stage }) {
               <View
                 className="h-6 w-6 items-center justify-center rounded-full"
                 style={{
-                  backgroundColor: done ? colors.income : current ? colors.primary : 'rgba(255,255,255,0.08)',
+                  backgroundColor: done ? colors.income : current ? colors.primary : palette.surfaceMuted,
                 }}>
                 {done ? (
                   <Check size={14} color={colors.onPrimary} strokeWidth={3} />

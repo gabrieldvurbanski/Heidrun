@@ -16,6 +16,7 @@ import { AppText } from '@/components/ui/app-text';
 import { onCelebrate } from './celebrate';
 import { HEIDI_ASPECT, HeidiSprite, POSE, hopArc, trotBob, trotPose } from './heidi-sprite';
 
+import { palette } from '@/theme/palette';
 const HEIGHT = 96;
 const SPEED = 240; // pixels por segundo no trote
 const STOP_MS = 150;
@@ -115,10 +116,10 @@ function HeidiRun({ message, onDone }: { message: string; onDone: () => void }) 
             paddingHorizontal: 14,
             paddingVertical: 8,
             borderRadius: 18,
-            backgroundColor: '#1C160C',
+            backgroundColor: palette.surface,
             borderWidth: 1,
             borderColor: 'rgba(245, 195, 59, 0.45)',
-            boxShadow: '0 6px 18px rgba(0, 0, 0, 0.45)',
+            boxShadow: '0 6px 18px rgba(110, 80, 20, 0.2)',
           },
           bubbleStyle,
         ]}>

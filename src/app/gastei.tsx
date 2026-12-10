@@ -166,7 +166,7 @@ export default function QuickExpenseScreen() {
                         borderColor: ready ? 'rgba(245,195,59,0.45)' : glass.border,
                         opacity: ready ? 1 : 0.55,
                       }}>
-                      <Icon size={26} color={ready ? colors.primary : colors.inkMuted} strokeWidth={2} />
+                      <Icon size={26} color={ready ? colors.primaryStrong : colors.inkMuted} strokeWidth={2} />
                       <AppText variant="caption" className="text-center font-sans-semibold" numberOfLines={2}>
                         {category.name}
                       </AppText>

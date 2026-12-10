@@ -8,6 +8,7 @@ import { Glass } from '@/components/ui/glass';
 import { useTheme } from '@/theme/theme-provider';
 import type { Insight, InsightKind } from './engine';
 
+import { palette, tint } from '@/theme/palette';
 const LOOK: Record<InsightKind, { icon: LucideIcon; label: string; colorKey: 'expense' | 'primary' | 'income' }> = {
   alert: { icon: AlertTriangle, label: 'Atenção', colorKey: 'expense' },
   tip: { icon: Lightbulb, label: 'Dica', colorKey: 'primary' },
@@ -24,7 +25,7 @@ export function InsightCard({ insight }: { insight: Insight }) {
   const look = LOOK[insight.kind];
   const color = colors[look.colorKey];
   const isTip = insight.kind === 'tip';
-  const textColor = isTip ? '#D9CDB0' : colors.inkMuted;
+  const textColor = isTip ? palette.onAmberMuted : colors.inkMuted;
   const hasWhy = Boolean(insight.why);
 
   return (
@@ -39,7 +40,7 @@ export function InsightCard({ insight }: { insight: Insight }) {
       <AppText style={{ color: textColor }}>{insight.body}</AppText>
 
       {open && insight.why && (
-        <View className="mt-1 gap-2 rounded-2xl p-3" style={{ backgroundColor: 'rgba(0,0,0,0.22)' }}>
+        <View className="mt-1 gap-2 rounded-2xl p-3" style={{ backgroundColor: tint.subtle }}>
           <AppText variant="caption" className="font-sans-semibold" style={{ color: colors.ink }}>
             Por que isso importa
           </AppText>
@@ -52,7 +53,7 @@ export function InsightCard({ insight }: { insight: Insight }) {
               accessibilityRole="link"
               accessibilityLabel={`Fonte: ${insight.source.label}`}
               className="flex-row items-center gap-1.5 active:opacity-70">
-              <ExternalLink size={13} color={colors.primary} strokeWidth={2} />
+              <ExternalLink size={13} color={colors.primaryStrong} strokeWidth={2} />
               <AppText variant="caption" tone="primary" className="flex-1 font-sans-medium">
                 Fonte: {insight.source.label}
               </AppText>
@@ -74,7 +75,7 @@ export function InsightCard({ insight }: { insight: Insight }) {
               <AppText variant="label" tone="primary" className="font-sans-semibold">
                 {open ? 'Esconder' : 'Por quê?'}
               </AppText>
-              {open ? <ChevronUp size={16} color={colors.primary} /> : <ChevronDown size={16} color={colors.primary} />}
+              {open ? <ChevronUp size={16} color={colors.primaryStrong} /> : <ChevronDown size={16} color={colors.primaryStrong} />}
             </Pressable>
           )}
           {insight.action && (

@@ -37,7 +37,7 @@ export function FloatingTabBar({ children, style, blurTarget, ...props }: Floati
         blurTarget={blurTarget}
         radius={999}
         className="w-full max-w-[440px]"
-        style={{ backgroundColor: 'rgba(20, 18, 14, 0.55)', boxShadow: `${glass.innerShadow}, ${glass.dropShadow}` }}>
+        style={{ backgroundColor: 'rgba(255, 255, 255, 0.86)', boxShadow: `${glass.innerShadow}, ${glass.dropShadow}` }}>
         <View className="flex-row items-center justify-between px-2 py-2">{children}</View>
       </Glass>
     </View>
@@ -57,7 +57,7 @@ type TabBarButtonProps = Omit<TabTriggerSlotProps, 'ref'> & {
 /** Um item da barra. O ativo vira uma "bolha" de vidro com luz âmbar por dentro. */
 export function TabBarButton({ icon: Icon, label, fullLabel, isFocused, ...props }: TabBarButtonProps) {
   const { colors } = useTheme();
-  const color = isFocused ? colors.primary : colors.inkMuted;
+  const color = isFocused ? colors.primaryStrong : colors.inkMuted;
 
   return (
     <Pressable
@@ -70,7 +70,7 @@ export function TabBarButton({ icon: Icon, label, fullLabel, isFocused, ...props
         className="flex-1 flex-col items-center justify-center gap-1 rounded-full"
         style={
           isFocused
-            ? { backgroundColor: 'rgba(245, 195, 59, 0.10)', boxShadow: glass.innerShadowAmber }
+            ? { backgroundColor: 'rgba(245, 195, 59, 0.22)', boxShadow: glass.innerShadowAmber }
             : undefined
         }>
         <Icon size={21} strokeWidth={isFocused ? 2.1 : 1.75} color={color} />

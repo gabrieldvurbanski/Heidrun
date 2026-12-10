@@ -3,7 +3,7 @@ import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 
-import { glass } from '@/theme/palette';
+import { glass, tint as tones } from '@/theme/palette';
 
 type GlassProps = {
   children?: ReactNode;
@@ -38,16 +38,16 @@ export function Glass({ children, tint = 'neutral', blur, blurTarget, radius = 2
           borderRadius: radius,
           overflow: 'hidden',
           borderWidth: 1,
-          borderColor: isAmber ? 'rgba(255, 214, 120, 0.22)' : glass.border,
-          backgroundColor: isAmber ? 'rgba(245, 195, 59, 0.07)' : glass.fill,
-          boxShadow: isAmber ? glass.innerShadowAmber : glass.innerShadow,
+          borderColor: isAmber ? tones.amberBorder : glass.border,
+          backgroundColor: isAmber ? '#FDF1D2' : glass.fill,
+          boxShadow: `${isAmber ? glass.innerShadowAmber : glass.innerShadow}, ${glass.dropShadow}`,
         },
         style,
       ]}>
       {blur && (
         <BlurView
           intensity={40}
-          tint="systemUltraThinMaterialDark"
+          tint="systemUltraThinMaterialLight"
           blurMethod="dimezisBlurViewSdk31Plus"
           blurTarget={blurTarget}
           style={{ position: 'absolute', inset: 0 }}
@@ -56,7 +56,7 @@ export function Glass({ children, tint = 'neutral', blur, blurTarget, radius = 2
       {/* Reflexo: luz entrando pelo canto superior esquerdo */}
       <LinearGradient
         pointerEvents="none"
-        colors={['rgba(255,255,255,0.09)', 'rgba(255,255,255,0)', 'rgba(255,255,255,0.02)']}
+        colors={['rgba(255,255,255,0.55)', 'rgba(255,255,255,0)', 'rgba(255,255,255,0.15)']}
         locations={[0, 0.45, 1]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}

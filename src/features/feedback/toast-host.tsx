@@ -5,7 +5,7 @@ import Animated, { FadeOutUp, SlideInUp } from 'react-native-reanimated';
 import { CheckCircle2 } from 'lucide-react-native';
 
 import { AppText } from '@/components/ui/app-text';
-import { glass } from '@/theme/palette';
+import { glass, palette } from '@/theme/palette';
 import { useTheme } from '@/theme/theme-provider';
 import { onToast, type Toast } from './toast';
 
@@ -59,10 +59,10 @@ export function ToastHost() {
           accessibilityLiveRegion="polite"
           className="flex-row items-center gap-3 rounded-2xl px-4 py-3"
           style={{
-            backgroundColor: '#1E1B15',
+            backgroundColor: palette.surface,
             borderWidth: 1,
             borderColor: glass.border,
-            boxShadow: '0 10px 30px rgba(0,0,0,0.5)',
+            boxShadow: '0 10px 30px rgba(110, 80, 20, 0.18)',
           }}>
           <CheckCircle2 size={20} color={colors.income} strokeWidth={2.4} />
           <AppText className="flex-1" numberOfLines={2}>

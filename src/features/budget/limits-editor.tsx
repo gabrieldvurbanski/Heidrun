@@ -12,6 +12,7 @@ import { useTheme } from '@/theme/theme-provider';
 import { categoryLimitProgress, suggestedLimitCents } from './category-limits';
 import { LimitBar } from './limit-bar';
 
+import { palette, tint } from '@/theme/palette';
 type Movement = Pick<Transaction, 'type' | 'amount_cents' | 'charged_on' | 'category_id'>;
 
 type LimitsEditorProps = {
@@ -90,7 +91,7 @@ function LimitRow({ category, progress, suggestion, open, onToggle, isLast }: Li
     save.mutate({ categoryId: category.id, cents }, { onSuccess: () => { setDraftCents(null); onToggle(); } });
 
   return (
-    <View className="px-4 py-3" style={isLast ? undefined : { borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.06)' }}>
+    <View className="px-4 py-3" style={isLast ? undefined : { borderBottomWidth: 1, borderBottomColor: tint.hairline }}>
       <Pressable
         onPress={onToggle}
         accessibilityRole="button"
@@ -119,7 +120,7 @@ function LimitRow({ category, progress, suggestion, open, onToggle, isLast }: Li
       {open && (
         <View className="mt-3 gap-2">
           <Glass tint="amber" radius={18} className="gap-0.5 px-4 py-2.5">
-            <AppText variant="caption" style={{ color: '#E6DABD' }}>
+            <AppText variant="caption" style={{ color: palette.onAmberMuted }}>
               Limite por mês
             </AppText>
             <TextInput

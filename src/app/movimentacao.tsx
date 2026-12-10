@@ -17,6 +17,7 @@ import { formatBRDate, maskBRDate, parseBRDate, todayISO } from '@/lib/dates';
 import { centsFromDigits, formatBRL } from '@/lib/money';
 import { useTheme } from '@/theme/theme-provider';
 
+import { palette } from '@/theme/palette';
 type Action = 'guardar' | 'resgatar' | 'atualizar';
 
 const TEXTS: Record<Action, { title: string; amountLabel: string; button: string }> = {
@@ -113,7 +114,7 @@ export default function MovementScreen() {
           )}
 
           <Glass tint="amber" radius={24} className="gap-1 px-5 py-4">
-            <AppText variant="label" style={{ color: '#E6DABD' }}>
+            <AppText variant="label" style={{ color: palette.onAmberMuted }}>
               {texts.amountLabel}
             </AppText>
             <TextInput

@@ -23,7 +23,8 @@ import { formatRelativeDay, todayISO } from '@/lib/dates';
 import { formatBRL, splitBRL } from '@/lib/money';
 import { useTheme } from '@/theme/theme-provider';
 
-const CREAM = '#E6DABD';
+import { palette } from '@/theme/palette';
+const CREAM = palette.onAmberMuted;
 
 /** Como cada movimentação aparece no histórico. */
 function movementLabel(movement: InvestmentMovement): string {

@@ -26,7 +26,8 @@ const variants = {
 const tones = {
   default: 'text-ink',
   muted: 'text-ink-muted',
-  primary: 'text-primary',
+  // Âmbar ESCURO: o amarelo mel não dá para ler como texto sobre branco.
+  primary: 'text-primary-strong',
   onPrimary: 'text-on-primary',
   income: 'text-income',
   expense: 'text-expense',

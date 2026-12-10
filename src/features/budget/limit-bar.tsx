@@ -12,7 +12,7 @@ import type { LimitStatus } from './category-limits';
  */
 export const STATUS: Record<LimitStatus, { label: string; color: string; Icon: typeof CheckCircle2 }> = {
   ok: { label: 'Dentro', color: palette.income, Icon: CheckCircle2 },
-  atencao: { label: 'Atenção', color: palette.primary, Icon: AlertTriangle },
+  atencao: { label: 'Atenção', color: palette.primaryStrong, Icon: AlertTriangle },
   estourou: { label: 'Estourou', color: palette.expense, Icon: OctagonAlert },
 };
 

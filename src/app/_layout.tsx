@@ -2,7 +2,7 @@ import "@/global.css";
 
 import { useEffect } from "react";
 import {
-  DarkTheme,
+  DefaultTheme,
   Stack,
   ThemeProvider as NavigationThemeProvider,
 } from "expo-router";
@@ -26,17 +26,18 @@ import { ToastHost } from "@/features/feedback/toast-host";
 import { HeidiCelebrationHost } from "@/features/heidi/heidi-celebration";
 import { queryClient } from "@/lib/query-client";
 import { hideWebSplash } from "@/lib/web-splash";
+import { palette } from "@/theme/palette";
 import { ThemeProvider } from "@/theme/theme-provider";
 
-// Tema do navegador de telas: escuro e com fundo transparente,
+// Tema do navegador de telas: claro e com fundo transparente,
 // para o fundo com brilho âmbar (ThemeProvider) aparecer atrás de todas as telas.
 const navigationTheme = {
-  ...DarkTheme,
+  ...DefaultTheme,
   colors: {
-    ...DarkTheme.colors,
+    ...DefaultTheme.colors,
     background: "transparent",
     card: "transparent",
-    primary: "#F5C33B",
+    primary: palette.primaryStrong,
   },
 };
 
@@ -84,14 +85,14 @@ function RootNavigator() {
           name="novo-lancamento"
           options={{
             presentation: "modal",
-            contentStyle: { backgroundColor: "#0B0A08" },
+            contentStyle: { backgroundColor: palette.bg },
           }}
         />
         <Stack.Screen
           name="gastei"
           options={{
             presentation: "modal",
-            contentStyle: { backgroundColor: "#0B0A08" },
+            contentStyle: { backgroundColor: palette.bg },
           }}
         />
         <Stack.Screen name="transacoes" />
@@ -142,7 +143,7 @@ export default function RootLayout() {
         <SessionProvider>
           <ThemeProvider>
             <NavigationThemeProvider value={navigationTheme}>
-              <StatusBar style="light" />
+              <StatusBar style="dark" />
               <RootNavigator />
               {/* A Heidi atravessa a tela nas comemorações (meta batida, mês no azul). */}
               <HeidiCelebrationHost />

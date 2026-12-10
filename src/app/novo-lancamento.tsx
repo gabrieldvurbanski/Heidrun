@@ -38,6 +38,7 @@ import { uuidV4 } from '@/lib/uuid';
 import { centsFromDigits, formatBRL } from '@/lib/money';
 import { useTheme } from '@/theme/theme-provider';
 
+import { palette } from '@/theme/palette';
 const schema = z
   .object({
     type: z.enum(['expense', 'income']),
@@ -295,7 +296,7 @@ export default function TransactionFormScreen() {
           </View>
 
           {isLoading ? (
-            <ActivityIndicator color={colors.primary} className="py-16" />
+            <ActivityIndicator color={colors.primaryStrong} className="py-16" />
           ) : loadError ? (
             <AppText tone="expense">{friendlyError(loadError)}</AppText>
           ) : (
@@ -326,7 +327,7 @@ export default function TransactionFormScreen() {
                 name="amountCents"
                 render={({ field }) => (
                   <Glass tint="amber" radius={24} className="gap-1 px-5 py-4">
-                    <AppText variant="label" style={{ color: '#E6DABD' }}>
+                    <AppText variant="label" style={{ color: palette.onAmberMuted }}>
                       {repeat === 'installments' ? 'Valor total da compra' : 'Valor'}
                     </AppText>
                     <TextInput
